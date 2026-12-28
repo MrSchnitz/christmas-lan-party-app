@@ -30,7 +30,7 @@ function NewPoll() {
     <div className="card stack" style={{ gap: 10 }}>
       <div className="label">{t("newPoll")}</div>
       <input className="input" style={{ height: 38, fontSize: 14 }} placeholder={t("pollName")} aria-label={t("pollName")} value={name} onChange={(e) => setName(e.target.value)} />
-      <input className="input" placeholder={t("descOptional")} aria-label={t("pollDesc")} value={description} onChange={(e) => setDescription(e.target.value)} />
+      <textarea className="textarea" rows={2} placeholder={t("descOptional")} aria-label={t("pollDesc")} value={description} onChange={(e) => setDescription(e.target.value)} />
       <div className="stack" style={{ gap: 6 }}>
         {options.map((value, i) => (
           <div className="row" key={i} style={{ gap: 6 }}>
@@ -89,12 +89,13 @@ function PollCard({ poll, colorOf }: { poll: PoolType; colorOf: (senderId: strin
         {draft ? (
           <div className="stack grow" style={{ gap: 6 }}>
             <input className="input" style={{ fontSize: 15, fontWeight: 800, borderColor: "var(--accent)" }} placeholder={t("pollName")} aria-label={t("pollName")} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            <input className="input" style={{ height: 32, fontSize: 12 }} placeholder={t("descOptional")} aria-label={t("pollDesc")} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+            <textarea className="textarea" rows={3} style={{ fontSize: 12 }} placeholder={t("descOptional")} aria-label={t("pollDesc")} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           </div>
         ) : (
           <div style={{ minWidth: 0 }}>
             <div className="poll__name">{poll.name}</div>
-            <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{poll.description && <><Markdown inline>{poll.description}</Markdown>{" · "}</>}{t("votedCount", { n: voters })}</div>
+            {poll.description && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}><Markdown>{poll.description}</Markdown></div>}
+            <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{t("votedCount", { n: voters })}</div>
           </div>
         )}
         <div className="row" style={{ gap: 6, flexShrink: 0 }}>
