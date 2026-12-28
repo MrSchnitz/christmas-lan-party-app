@@ -69,9 +69,35 @@ src/
 
 ## Games folder conventions
 
-- Each top-level folder in `GAMES_FOLDER` is a game card.
+```
+games/
+  counter-strike-2/        one game = one top-level folder
+    _cover/cover.jpg       the cover picture
+    cs2-install.zip
+    patch/
+      patch-1.2.exe
+```
+
+- Each top-level folder in `GAMES_FOLDER` is a game card. Files lying directly
+  in `GAMES_FOLDER` are not shown.
+- The card's title is the folder name. A name with dashes and no spaces is
+  tidied up: `counter-strike-2` is shown as "Counter Strike 2".
 - A subfolder starting with `_` holds a single image used as the game cover.
-- Downloading a folder streams it as a zip; single files download directly.
+  Setting a cover on the admin page creates `_cover/` for you.
+- Names starting with `.` are not listed, and a game folder must not start
+  with `.` or `_`.
+- Subfolders inside a game are fine; the game's detail shows them as a tree.
+- Rename a game on the admin page, not in Finder: tips are stored in the
+  database under the folder name, and only the admin page carries them over.
+
+Adding a game: copy its folder into `GAMES_FOLDER` on the server (best for big
+games) and reload the page, or use the admin page (create folder, upload,
+cover, rename, tips). Players the admin allows can upload from the player page.
+
+Downloading a single file sends it straight from disk. Downloading a folder
+sends it as a zip that is written on the fly, one file at a time, so its size
+does not matter to the server's memory. The zip is not compressed, which keeps
+it fast and lets the browser show how much is left.
 
 ## Pages
 

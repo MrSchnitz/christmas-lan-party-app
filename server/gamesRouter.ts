@@ -1,8 +1,9 @@
 import { Router } from "express";
 import multer from "multer";
-import AdmZip from "adm-zip";
+import { ZipFile } from "yazl";
 import { createReadStream } from "fs";
-import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "fs/promises";
+import type { ReadStream } from "fs";
+import { lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "fs/promises";
 import path, { join } from "path";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "./db.ts";
@@ -112,6 +113,89 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
+interface ZipItem {
+  full: string;
+  /** Path inside the zip, with "/" between the parts. */
+  rel: string;
+  dir: boolean;
+  size: number;
+  mtime: Date;
+  mode: number;
+}
+
+/** Everything in a folder, in the order it goes into the zip. Empty folders are kept. */
+async function listForZip(dirPath: string, relPath = "", items: ZipItem[] = []): Promise<ZipItem[]> {
+  const entries = (await readdir(dirPath, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name));
+  for (const entry of entries) {
+    const full = join(dirPath, entry.name);
+    const rel = relPath ? `${relPath}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      const before = items.length;
+      await listForZip(full, rel, items);
+      if (items.length === before) {
+        const info = await lstat(full);
+        items.push({ full, rel, dir: true, size: 0, mtime: info.mtime, mode: info.mode });
+      }
+      continue;
+    }
+    // A link to a file is followed; anything else that is not a file is left out.
+    const info = await stat(full).catch(() => null);
+    if (info?.isFile()) items.push({ full, rel, dir: false, size: info.size, mtime: info.mtime, mode: info.mode });
+  }
+  return items;
+}
+
+/**
+ * Sends a folder as a zip without holding it in memory: files are read one at a time
+ * and written straight into the response. Nothing is compressed (games rarely shrink,
+ * and it keeps the server fast), so the size is known up front and the browser can
+ * show progress.
+ */
+async function sendFolderAsZip(res: Response, folderPath: string, zipName: string) {
+  const items = await listForZip(folderPath);
+  const zip = new ZipFile();
+  let reading: ReadStream | null = null;
+  let finished = false;
+
+  const stop = (err?: unknown) => {
+    if (finished) return;
+    finished = true;
+    if (err) console.log("Zip download error", err);
+    reading?.destroy();
+    zip.outputStream.unpipe(res);
+    // Cutting the connection makes the browser report a failed download instead of
+    // keeping a zip that ends too early.
+    if (!res.writableEnded) res.destroy();
+  };
+
+  for (const item of items) {
+    if (item.dir) {
+      zip.addEmptyDirectory(item.rel, { mtime: item.mtime, mode: item.mode });
+      continue;
+    }
+    zip.addReadStreamLazy(item.rel, { size: item.size, mtime: item.mtime, mode: item.mode, compress: false }, (cb) => {
+      if (finished) return;
+      reading = createReadStream(item.full);
+      reading.on("error", stop);
+      cb(null, reading);
+    });
+  }
+
+  zip.on("error", stop);
+  res.on("close", () => stop());
+  res.on("finish", () => { finished = true; });
+
+  res.attachment(zipName);
+  res.set("Content-Type", "application/octet-stream");
+  // The library's type definitions leave out the size the callback receives.
+  const start = (totalSize: number) => {
+    if (finished) return;
+    if (totalSize >= 0) res.set("Content-Length", String(totalSize));
+    zip.outputStream.pipe(res);
+  };
+  zip.end({ forceZip64Format: false, comment: "" }, start as () => void);
+}
+
 export const gamesRouter = Router();
 
 gamesRouter.get("/files-structure", async (_req, res) => {
@@ -125,12 +209,8 @@ gamesRouter.get("/", async (req, res) => {
     const stats = await lstat(fullPath);
 
     if (stats.isDirectory()) {
-      const zipName = `${requestedPath.split("/").pop()}.zip`;
-      const zip = new AdmZip();
-      zip.addLocalFolder(fullPath);
-      res.set("Content-Type", "application/octet-stream");
-      res.set("Content-Disposition", `attachment; filename=${zipName}`);
-      res.send(zip.toBuffer());
+      const zipName = `${path.basename(fullPath)}.zip`;
+      await sendFolderAsZip(res, fullPath, zipName);
     } else {
       res.download(fullPath, requestedPath.split("/").pop()!);
     }
