@@ -84,9 +84,6 @@ export function getFontColor(hexcolor: string) {
   return yiq >= 128 ? "black" : "white";
 }
 
-export function getClassnameFontColor(hexcolor: string) {
-  return getFontColor(hexcolor) === "black" ? "color-black" : "color-white";
-}
 
 // ---- Added for the redesign ----
 

@@ -13,5 +13,4 @@ lan-party-db
 *.db-wal
 *.db-shm
 backup-before-redesign-*.tar.gz
-_legacy-ui/
 Claude outputs/

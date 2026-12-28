@@ -1,13 +1,3 @@
-
-export enum MessageType {
-  CHAT = "CHAT",
-  POOL = "POOL",
-}
-
-export interface Message<T = MessageType> {
-  type: T;
-}
-
 export enum ChatMessageContentType {
   TEXT = "TEXT",
   GIF = "GIF",
@@ -61,16 +51,6 @@ export type GameNoteType = {
   id: string;
   gameName: string;
   content: string;
-};
-
-export const Types: ChatMessageType = {
-  type: ChatMessageContentType.TEXT,
-  text: "",
-  gif: { url: "", height: 0, width: 0 },
-  date: "",
-  sender: "",
-  color: "",
-  senderId: "",
 };
 
 export function isChatMessageType(
