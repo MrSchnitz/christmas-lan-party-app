@@ -57,6 +57,7 @@ export const SocketEndpoints = {
   teamsDraft: "teamsDraft",
   teamsDraftSave: "teamsDraftSave",
   teamsPublish: "teamsPublish",
+  teamsUnpublish: "teamsUnpublish",
   seats: "seats",
   seatLayoutSave: "seatLayoutSave",
   seatTake: "seatTake",
@@ -221,7 +222,7 @@ class SocketApi {
     });
     chat.on(SocketEndpoints.people, (people: Person[]) => dispatch(actions.setPeople(people)));
     chat.on(SocketEndpoints.uploads, (mode: UploadMode) => dispatch(actions.setUploads(mode)));
-    chat.on(SocketEndpoints.teams, (teams: TeamSetup) => dispatch(actions.setTeams(teams)));
+    chat.on(SocketEndpoints.teams, (teams: TeamSetup | null) => dispatch(actions.setTeams(teams)));
     chat.on(SocketEndpoints.teamsDraft, (teams: TeamSetup) => dispatch(actions.setTeamsDraft(teams)));
     chat.on(SocketEndpoints.seats, (seats: Seats) => dispatch(actions.setSeats(seats)));
     chat.on(SocketEndpoints.dms, (dms: DirectMessage[]) => dispatch(actions.setDms(dms)));
@@ -325,6 +326,7 @@ class SocketApi {
   };
 
   public publishTeams = () => this.SOCKET_CHAT.emit(SocketEndpoints.teamsPublish);
+  public unpublishTeams = () => this.SOCKET_CHAT.emit(SocketEndpoints.teamsUnpublish);
 
   public saveSeatLayout = (layout: Seats["layout"]) => this.SOCKET_CHAT.emit(SocketEndpoints.seatLayoutSave, layout);
 

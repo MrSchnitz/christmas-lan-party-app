@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Broadcast, CheckLg, Eraser, Shuffle, XLg } from "react-bootstrap-icons";
+import { Broadcast, CheckLg, Eraser, EyeSlash, Shuffle, XLg } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "../store/reduxHooks";
 import SocketAPI, { selectTeams, selectTeamsDraft } from "../services/SocketAPI";
 import { useGetLibraryQuery } from "../services/gamesAPI";
@@ -53,6 +53,10 @@ export default function AdminTeams() {
     SocketAPI.publishTeams();
     showToast(t("teamsPublished"));
   };
+  const unpublish = () => {
+    SocketAPI.unpublishTeams();
+    showToast(t("teamsUnpublished"));
+  };
   const hint = pick ? t("pickedHint", { name: get(pick).name }) : isPublished ? t("playersSeeCurrent") : t("playersDontSeeYet");
 
   const player = (id: string, inTeam: boolean) => {
@@ -97,6 +101,8 @@ export default function AdminTeams() {
           <button type="button" className="btn" onClick={() => (setTeams(draft.teams.map((team) => ({ ...team, players: [] }))), setPick(null))}><Eraser aria-hidden />{t("clearTeams")}</button>
           <span className="muted" style={{ fontSize: 12 }}>{hint}</span>
           <button type="button" className={`btn push ${isPublished ? "btn--quiet" : "btn--primary"}`} onClick={publish}>{isPublished ? <CheckLg aria-hidden /> : <Broadcast aria-hidden />}{isPublished ? t("published") : t("publishTeams")}</button>
+          {/* Shown while players can see some teams, whether or not the draft has moved on since. */}
+          {published && <button type="button" className="btn" onClick={unpublish}><EyeSlash aria-hidden />{t("unpublishTeams")}</button>}
         </div>
       </div>
       <div className="team-grid">

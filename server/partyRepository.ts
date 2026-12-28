@@ -60,6 +60,12 @@ export function publishTeams(): TeamSetup {
   return draft;
 }
 
+/** Takes the teams away from the players again. The admin's draft stays as it is. */
+export function unpublishTeams(): null {
+  writeJson("teamsPublished", null);
+  return null;
+}
+
 /* ---------- Seats ---------- */
 
 /** cells holds one character per cell, row by row: "s" is a seat, "." is empty floor. */

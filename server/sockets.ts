@@ -43,6 +43,7 @@ import {
   getTeamsDraft,
   getTeamsPublished,
   publishTeams,
+  unpublishTeams,
   saveDm,
   saveSeatLayout,
   saveTeamsDraft,
@@ -55,6 +56,7 @@ export const EVENTS = {
   teamsDraft: "teamsDraft",
   teamsDraftSave: "teamsDraftSave",
   teamsPublish: "teamsPublish",
+  teamsUnpublish: "teamsUnpublish",
   seats: "seats",
   seatLayoutSave: "seatLayoutSave",
   seatTake: "seatTake",
@@ -175,6 +177,7 @@ export function registerSockets(io: Server) {
       guard("teams draft", () => socket.broadcast.emit(EVENTS.teamsDraft, saveTeamsDraft(draft))));
 
     socket.on(EVENTS.teamsPublish, () => guard("teams publish", () => chat.emit(EVENTS.teams, publishTeams())));
+    socket.on(EVENTS.teamsUnpublish, () => guard("teams unpublish", () => chat.emit(EVENTS.teams, unpublishTeams())));
 
     socket.on(EVENTS.seatLayoutSave, (layout: unknown) =>
       guard("seat layout", () => chat.emit(EVENTS.seats, saveSeatLayout(layout))));
