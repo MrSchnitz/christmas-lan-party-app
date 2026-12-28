@@ -29,6 +29,8 @@ npm start          # serves everything on one port
 
 ## Configuration (`.env`)
 
+Copy `.env.example` to `.env` and adjust it; every setting is optional.
+
 | Variable       | Default        | Meaning                                    |
 | -------------- | -------------- | ------------------------------------------ |
 | `PORT`         | `3000`         | Port for the whole app (UI, API, sockets)  |
