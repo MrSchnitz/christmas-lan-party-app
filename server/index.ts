@@ -56,8 +56,11 @@ if (isProduction) {
   // Dev: Vite runs as middleware inside this same server, so dev and prod
   // are both a single process on a single port (with HMR in dev).
   const { createServer: createViteServer } = await import("vite");
+  // Vite's dev server refuses names it does not know. Let in the configured name
+  // and the server's .local name, so the dev mode can be opened from other computers.
+  const allowedHosts = [".local", ...(PUBLIC_HOST ? [PUBLIC_HOST] : [])];
   const vite = await createViteServer({
-    server: { middlewareMode: true, hmr: { server: httpServer } },
+    server: { middlewareMode: true, hmr: { server: httpServer }, allowedHosts },
     appType: "spa",
   });
   app.use(vite.middlewares);
