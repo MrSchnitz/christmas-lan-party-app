@@ -1,0 +1,17 @@
+node_modules
+dist
+games
+*.log
+.DS_Store
+lan-party-db-wal
+lan-party-db-shm
+.env
+
+# Local data and leftovers that do not belong in the repository
+lan-party-db
+*.db
+*.db-wal
+*.db-shm
+backup-before-redesign-*.tar.gz
+_legacy-ui/
+Claude outputs/

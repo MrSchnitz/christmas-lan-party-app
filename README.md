@@ -1,0 +1,138 @@
+# 🎄 Christmas LAN Party
+
+The LAN party welcome page — games for download, chat, polls, and admin memos —
+as a **single web app**: one codebase, one process, one port.
+
+This is the unified rewrite of the former `christmas-lan-party-backend` (NestJS)
+and `christmas-lan-party-frontend-vol-3` (Next.js) projects.
+
+## Stack
+
+- **Frontend** — React 18 + Vite, Redux Toolkit, plain CSS with design tokens (`src/`)
+- **Backend** — Express + Socket.IO + better-sqlite3 (`server/`)
+- In dev, Vite runs as Express middleware, so dev and prod are both a single
+  process on a single port (dev gets HMR).
+
+## Run
+
+```bash
+npm install
+npm run dev        # dev with HMR → http://localhost:3000
+```
+
+Production:
+
+```bash
+npm run build      # builds the client into dist/client
+npm start          # serves everything on one port
+```
+
+## Configuration (`.env`)
+
+| Variable       | Default        | Meaning                                    |
+| -------------- | -------------- | ------------------------------------------ |
+| `PORT`         | `3000`         | Port for the whole app (UI, API, sockets)  |
+| `GAMES_FOLDER` | `./games`      | Folder with downloadable games             |
+| `DB_FILE`      | `./lan-party-db` | SQLite database file                     |
+| `VITE_YEAR`    | —              | Year shown in the banner and page title    |
+
+## Data
+
+The SQLite schema is identical to what the old NestJS/TypeORM backend generated,
+so the original `lan-party-db` file works as-is (it was copied into this project
+with all chat history, polls, and game notes intact).
+
+## Layout
+
+```
+server/
+  index.ts          entry — Express + Socket.IO + Vite middleware (dev) / static (prod)
+  db.ts             better-sqlite3 setup + schema
+  sockets.ts        /chat and /pool namespaces (same events as the old gateways)
+  gamesRouter.ts    /games REST API — browse, download (zips folders), upload, notes
+  chatRepository.ts
+  poolRepository.ts
+  stateRepository.ts  pinned memos, servers list, theme, people, upload permissions
+  partyRepository.ts  teams, seats, private messages, admin vote editing
+src/
+  player/           the player page
+  admin/            the admin page
+  services/         socket layer (Redux slice) and the games API
+  ui/               shared pieces (modal, toast, avatar, file icons)
+  i18n/             Czech and English interface texts
+  styles/app.css    design tokens and all styling
+```
+
+## Games folder conventions
+
+- Each top-level folder in `GAMES_FOLDER` is a game card.
+- A subfolder starting with `_` holds a single image used as the game cover.
+- Downloading a folder streams it as a zip; single files download directly.
+
+## Pages
+
+- `/` — the player page: pinned memos, servers, games (grid and detail view),
+  and a side panel with chat and polls.
+- `/admin` — the admin page: memos, games (files, covers, tips), servers,
+  polls, chat moderation, the theme switch and "Hard refresh všem".
+
+The look comes from `src/styles/app.css`. Colours are CSS variables switched by
+`data-theme` on `<html>` (`christmas` or `casual`); the admin picks the theme and
+the server remembers it. Fonts and icons are bundled, so nothing is loaded from
+the internet except GIF search (Tenor).
+
+## Languages
+
+The interface is in Czech and English. Everyone starts in Czech and can switch
+with the CZ / EN control in the header; the choice is remembered in that
+browser. All texts live in `src/i18n/cs.ts` and `src/i18n/en.ts` under the same
+keys (`cs.ts` is the reference, and the type check fails if `en.ts` misses a
+key). Use them through `t("key", { placeholders })` and, for counted things,
+`tn("files", 3)`, which picks the right plural form for the language. To add a
+language, add a file with the same keys and register it in `src/i18n/index.ts`.
+Content people type (chat, memos, polls, tips, game and team names) is shown as
+written and is not translated.
+
+## Admin mode
+
+Set an `adminMode` cookie in the browser (any value), for example in the
+console: `document.cookie = "adminMode=1; path=/; max-age=31536000"`. It unlocks
+`/admin`, the "Admin" link and the memo button on the player page, and deleting
+other people's chat messages. As before, this is a convenience switch checked
+in the browser only, not real access control.
+
+## Who may upload
+
+The admin page has a "Lidi" section listing everyone who has joined, with one
+setting for uploads: admins only (the default), chosen people, or everyone.
+People who are allowed get an upload box and a "new folder" field in a game's
+detail view. The server enforces this on `/games/upload` and
+`/games/create-folder` using the person's `uuid` cookie; deleting, renaming,
+cover images and deleting tips require the `adminMode` cookie.
+
+## Teams, seats, private messages
+
+- **Teams** — the admin deals people into 2–4 teams (shuffle, or click a person
+  and then a team) and publishes them; players see only the published version.
+- **Seats** — the admin draws the room and saves it; players sit down on a free
+  seat themselves, and the admin can seat or move anyone. A seat is stored by
+  its position in the grid, so redrawing the room never moves people around;
+  the codes (A1, A2, …) are only labels.
+- **Private messages** — from the "Lidi" tab. They are stored on the server and
+  delivered only to the two people involved; admins cannot read them.
+- Lists of people to pick from (teams, seats, adding a vote) show who is online
+  right now plus anyone already placed.
+
+## What the redesign added on the server
+
+- Tables `memo`, `server_entry`, `setting`, `person` and `dm` (created automatically; existing
+  tables and data are untouched).
+- `/games/library` (games as a tree with sizes), `/games/cover` (GET and POST)
+  and `/games/rename`.
+- Socket events on `/chat`: `state`, `memos`, `memoUnpin`, `servers`,
+  `serversSave`, `theme`, `themeSet`, `clearChat`, `hello`, `people`,
+  `personAllow`, `uploads`, `uploadsSet`; `memo` now carries
+  `{ text, pin }`.
+
+A game's cover is the single image in its `_…` subfolder; uploading a new one
+from the admin page stores it in `_cover/`. Renaming a game renames its folder.
