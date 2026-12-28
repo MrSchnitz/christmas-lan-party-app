@@ -230,7 +230,26 @@ gamesRouter.put("/", (req, res) => {
   }
 });
 
-gamesRouter.post("/upload", requireUpload, upload.single("file"), (_req, res) => {
+/** A file's path the way the library lists it: relative to the games folder, starting with "/". */
+const libraryPath = (fullPath: string) => "/" + path.relative(GAMES_FOLDER, fullPath).split(path.sep).join("/");
+
+// Who uploaded what, so that people can delete their own files.
+const uploads = {
+  record: (filePath: string, senderId: string) =>
+    db.prepare(`INSERT INTO upload (path, senderId) VALUES (?, ?) ON CONFLICT(path) DO UPDATE SET senderId = excluded.senderId`).run(filePath, senderId),
+  owner: (filePath: string) => (db.prepare(`SELECT senderId FROM upload WHERE path = ?`).get(filePath) as { senderId: string } | undefined)?.senderId,
+  of: (senderId: string) => new Set((db.prepare(`SELECT path FROM upload WHERE senderId = ?`).all(senderId) as { path: string }[]).map((row) => row.path)),
+  /** Forgets a deleted file, or everything inside a deleted folder. */
+  forget: (deletedPath: string) =>
+    db.prepare(`DELETE FROM upload WHERE path = ? OR substr(path, 1, length(?)) = ?`).run(deletedPath, deletedPath + "/", deletedPath + "/"),
+  /** Keeps the records pointing at the right files when a game folder is renamed. */
+  move: (from: string, to: string) =>
+    db.prepare(`UPDATE upload SET path = ? || substr(path, length(?) + 1) WHERE substr(path, 1, length(?)) = ?`).run(to + "/", from + "/", from + "/", from + "/"),
+};
+
+gamesRouter.post("/upload", requireUpload, upload.single("file"), (req, res) => {
+  const senderId = cookie(req, "uuid");
+  if (req.file && senderId) uploads.record(libraryPath(req.file.path), senderId);
   res.status(201).end();
 });
 
@@ -244,9 +263,21 @@ gamesRouter.put("/create-folder", requireUpload, async (req, res) => {
   }
 });
 
-gamesRouter.put("/delete", requireAdmin, async (req, res) => {
+// Admins delete anything. Other people delete only a file they uploaded themselves.
+gamesRouter.put("/delete", async (req, res) => {
   try {
-    await rm(safeGamesPath(String(req.query.path ?? "")), { recursive: true, force: true });
+    const fullPath = safeGamesPath(String(req.query.path ?? ""));
+    const target = libraryPath(fullPath);
+    if (!isAdmin(req)) {
+      const senderId = cookie(req, "uuid");
+      const own = !!senderId && uploads.owner(target) === senderId && (await lstat(fullPath)).isFile();
+      if (!own) {
+        res.status(403).json(false);
+        return;
+      }
+    }
+    await rm(fullPath, { recursive: true, force: true });
+    uploads.forget(target);
     res.json(true);
   } catch (e) {
     console.error("Error deleting", e);
@@ -262,9 +293,11 @@ export interface LibraryNode {
   size: number;
   dir: boolean;
   children?: LibraryNode[];
+  /** Set on files the asking visitor uploaded. */
+  mine?: boolean;
 }
 
-async function readTree(dirPath: string, relPath: string): Promise<LibraryNode[]> {
+async function readTree(dirPath: string, relPath: string, mine: Set<string>): Promise<LibraryNode[]> {
   const entries = await readdir(dirPath, { withFileTypes: true });
   const nodes = await Promise.all(
     entries
@@ -273,10 +306,10 @@ async function readTree(dirPath: string, relPath: string): Promise<LibraryNode[]
         const full = join(dirPath, entry.name);
         const rel = `${relPath}/${entry.name}`;
         if (entry.isDirectory()) {
-          const children = await readTree(full, rel);
+          const children = await readTree(full, rel, mine);
           return { name: entry.name, path: rel, dir: true, children, size: children.reduce((sum, c) => sum + c.size, 0) };
         }
-        return { name: entry.name, path: rel, dir: false, size: (await lstat(full)).size };
+        return { name: entry.name, path: rel, dir: false, size: (await lstat(full)).size, ...(mine.has(rel) ? { mine: true } : {}) };
       }),
   );
   // Folders first, then by name.
@@ -298,15 +331,18 @@ async function findCover(gameDir: string): Promise<string | null> {
 const countFiles = (nodes: LibraryNode[]): number =>
   nodes.reduce((sum, node) => sum + (node.dir ? countFiles(node.children ?? []) : 1), 0);
 
-gamesRouter.get("/library", async (_req, res) => {
+gamesRouter.get("/library", async (req, res) => {
   try {
+    // Files this visitor uploaded are marked, so the page can offer them a delete button.
+    const senderId = cookie(req, "uuid");
+    const mine = senderId ? uploads.of(senderId) : new Set<string>();
     const entries = (await readdir(GAMES_FOLDER, { withFileTypes: true })).filter(
       (entry) => entry.isDirectory() && !entry.name.startsWith("."),
     );
     const games = await Promise.all(
       entries.map(async (entry) => {
         const gameDir = join(GAMES_FOLDER, entry.name);
-        const files = await readTree(gameDir, `/${entry.name}`);
+        const files = await readTree(gameDir, `/${entry.name}`, mine);
         const cover = await findCover(gameDir);
         return {
           name: entry.name,
@@ -375,6 +411,7 @@ gamesRouter.put("/rename", requireAdmin, async (req, res) => {
       }
       await rename(safeGamesPath(from), target);
       db.prepare(`UPDATE game_note SET gameName = ? WHERE gameName = ?`).run(to, from);
+      uploads.move(`/${from}`, `/${to}`);
     }
     res.json(true);
   } catch (e) {
@@ -384,14 +421,17 @@ gamesRouter.put("/rename", requireAdmin, async (req, res) => {
 });
 
 // GAME NOTES
-gamesRouter.get("/game-note", (_req, res) => {
-  res.json(db.prepare(`SELECT * FROM game_note ORDER BY id`).all());
+// The author's id stays on the server; the page only learns which tips are the visitor's own.
+gamesRouter.get("/game-note", (req, res) => {
+  const senderId = cookie(req, "uuid");
+  const notes = db.prepare(`SELECT id, gameName, content, senderId FROM game_note ORDER BY id`).all() as { id: number; gameName: string; content: string; senderId: string | null }[];
+  res.json(notes.map(({ senderId: author, ...note }) => (senderId && author === senderId ? { ...note, mine: true } : note)));
 });
 
 gamesRouter.post("/game-note", (req, res) => {
   try {
     const { gameName, content } = req.body;
-    db.prepare(`INSERT INTO game_note (gameName, content) VALUES (?, ?)`).run(gameName, content);
+    db.prepare(`INSERT INTO game_note (gameName, content, senderId) VALUES (?, ?, ?)`).run(gameName, content, cookie(req, "uuid") ?? null);
     res.json(true);
   } catch (e) {
     console.log("Save game note error", e);
@@ -410,7 +450,14 @@ gamesRouter.put("/game-note", (req, res) => {
   }
 });
 
-gamesRouter.delete("/game-note", requireAdmin, (req, res) => {
+// Admins delete any tip, other people only the ones they wrote.
+gamesRouter.delete("/game-note", (req, res) => {
+  const senderId = cookie(req, "uuid");
+  const note = db.prepare(`SELECT senderId FROM game_note WHERE id = ?`).get(req.query.noteId) as { senderId: string | null } | undefined;
+  if (!isAdmin(req) && !(senderId && note?.senderId === senderId)) {
+    res.status(403).json(false);
+    return;
+  }
   const result = db.prepare(`DELETE FROM game_note WHERE id = ?`).run(req.query.noteId);
   res.json({ raw: [], affected: result.changes });
 });

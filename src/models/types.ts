@@ -51,6 +51,8 @@ export type GameNoteType = {
   id: string;
   gameName: string;
   content: string;
+  /** Set on tips the visitor wrote, which they may delete. */
+  mine?: boolean;
 };
 
 export function isChatMessageType(
@@ -89,6 +91,8 @@ export type LibraryNode = {
   size: number;
   dir: boolean;
   children?: LibraryNode[];
+  /** Set on files the visitor uploaded, which they may delete. */
+  mine?: boolean;
 };
 
 export type LibraryGame = {

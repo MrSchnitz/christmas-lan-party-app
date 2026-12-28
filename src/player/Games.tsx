@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, CloudArrowDown, CloudArrowDownFill, Files, Lightbulb, PlusLg } from "react-bootstrap-icons";
+import { ArrowLeft, CloudArrowDown, CloudArrowDownFill, Files, Lightbulb, PlusLg, Trash } from "react-bootstrap-icons";
 import { LibraryGame } from "../models/types";
-import { downloadUrl, useAddGameNoteMutation, useGetGameNotesQuery, useGetLibraryQuery } from "../services/gamesAPI";
+import { downloadUrl, useAddGameNoteMutation, useDeleteGameNoteMutation, useDeletePathMutation, useGetGameNotesQuery, useGetLibraryQuery } from "../services/gamesAPI";
 import { formatSize, gameTitle } from "../utils/helpers";
-import { Cover, FileIcon, flattenTree, TipText } from "../ui/common";
+import { ConfirmButton, Cover, FileIcon, flattenTree, TipText } from "../ui/common";
 import { showToast } from "../ui/toast";
 import UploadBox from "../ui/UploadBox";
 import EmptyGames from "./EmptyGames";
@@ -41,6 +41,16 @@ function AddTip({ game, onAddTip }: { game: string; onAddTip: (then: () => void)
 
 export default function Games({ onAddTip }: { onAddTip: (then: () => void) => void }) {
   const { data: games = [], isLoading, isError } = useGetLibraryQuery();
+  const [deletePath] = useDeletePathMutation();
+  const [deleteNote] = useDeleteGameNoteMutation();
+  const removeFile = async (path: string) => {
+    const ok = await deletePath(path).unwrap().catch(() => false);
+    showToast(ok ? t("fileDeleted") : t("deleteFailed"), ok ? "ok" : "error");
+  };
+  const removeTip = async (id: string) => {
+    const ok = await deleteNote(String(id)).unwrap().then(() => true, () => false);
+    showToast(ok ? t("tipDeleted") : t("deleteFailed"), ok ? "ok" : "error");
+  };
   const { data: notes = [] } = useGetGameNotesQuery();
   const canUpload = useAppSelector(selectCanUpload);
   const [selected, setSelected] = useState<string | null>(null);
@@ -110,6 +120,7 @@ export default function Games({ onAddTip }: { onAddTip: (then: () => void) => vo
         <>
           <article className="detail" key={detail.name}>
             <div className="hero">
+              {detail.cover && <span className="hero__backdrop" aria-hidden style={{ backgroundImage: `url("${detail.cover}")` }} />}
               <Cover game={detail} />
               <div className="hero__body">
                 <div style={{ minWidth: 0 }}>
@@ -127,10 +138,18 @@ export default function Games({ onAddTip }: { onAddTip: (then: () => void) => vo
               <div className="stack" style={{ gap: 4 }}>
                 <div className="label" style={{ marginBottom: 4 }}>{t("files")}</div>
                 {flattenTree(detail.files).map(({ node, depth }) => (
-                  <a className="file" key={node.path} href={downloadUrl(node.path)} download style={{ marginLeft: depth * 18 }} title={node.dir ? t("downloadZip") : t("download")}>
-                    <span className="file__name"><FileIcon node={node} /><span className="ellipsis">{node.name}</span></span>
-                    <span className="file__side">{formatSize(node.size)}<CloudArrowDown aria-hidden style={{ fontSize: 14 }} /></span>
-                  </a>
+                  <div className="file-row" key={node.path} style={{ marginLeft: depth * 18 }}>
+                    <a className="file" href={downloadUrl(node.path)} download title={node.dir ? t("downloadZip") : t("download")}>
+                      <span className="file__name"><FileIcon node={node} /><span className="ellipsis">{node.name}</span></span>
+                      <span className="file__side">{formatSize(node.size)}<CloudArrowDown aria-hidden style={{ fontSize: 14 }} /></span>
+                    </a>
+                    {/* People can take back what they uploaded themselves. */}
+                    {node.mine && (
+                      <ConfirmButton className="icon-btn icon-btn--bare icon-btn--danger icon-btn--sm" confirmLabel="?" onConfirm={() => removeFile(node.path)}>
+                        <Trash aria-label={t("deleteFileNamed", { name: node.name })} />
+                      </ConfirmButton>
+                    )}
+                  </div>
                 ))}
                 {detail.files.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t("noFilesYet")}</div>}
                 {canUpload && <UploadBox key={detail.name} game={detail} />}
@@ -138,7 +157,14 @@ export default function Games({ onAddTip }: { onAddTip: (then: () => void) => vo
               <div className="stack">
                 <div className="label">{t("tipsAndTricks")}</div>
                 {tipsOf(detail).map((note) => (
-                  <div className="tip" key={note.id}><TipText>{note.content}</TipText></div>
+                  <div className={`tip ${note.mine ? "tip--row" : ""}`} key={note.id}>
+                    <div style={{ minWidth: 0 }}><TipText>{note.content}</TipText></div>
+                    {note.mine && (
+                      <ConfirmButton className="icon-btn icon-btn--bare icon-btn--danger icon-btn--sm" confirmLabel="?" onConfirm={() => removeTip(note.id)}>
+                        <Trash aria-label={t("deleteTip")} />
+                      </ConfirmButton>
+                    )}
+                  </div>
                 ))}
                 <AddTip game={detail.name} onAddTip={onAddTip} />
               </div>

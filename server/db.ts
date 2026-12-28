@@ -82,6 +82,9 @@ function addColumn(table: string, column: string, definition: string) {
   if (!columns.some((c) => c.name === column)) db.exec(`ALTER TABLE "${table}" ADD COLUMN "${column}" ${definition}`);
 }
 addColumn("memo", "gifUrl", "varchar");
+// Who wrote a tip and who uploaded a file, so that they can delete their own. Older tips have no author.
+addColumn("game_note", "senderId", "varchar");
+db.exec(`CREATE TABLE IF NOT EXISTS "upload" ("path" varchar PRIMARY KEY NOT NULL, "senderId" varchar NOT NULL)`);
 
 // Everyone who already chatted is known from the start; people who only voted have no colour on record.
 db.exec(`

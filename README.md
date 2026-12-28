@@ -97,6 +97,10 @@ Adding a game: copy its folder into `GAMES_FOLDER` on the server (best for big
 games) and reload the page, or use the admin page (create folder, upload,
 cover, rename, tips). Players the admin allows can upload from the player page.
 
+Deleting: an admin can delete anything. Other people can delete the files they
+uploaded and the tips they wrote themselves (the app remembers who added what,
+from this version on), but nothing else.
+
 Downloading a single file sends it straight from disk. Downloading a folder
 sends it as a zip that is written on the fly, one file at a time, so its size
 does not matter to the server's memory. The zip is not compressed, which keeps

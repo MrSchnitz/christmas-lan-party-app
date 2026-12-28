@@ -189,7 +189,8 @@ input::placeholder, textarea::placeholder { color: inherit; opacity: 0.5; }
 /* ---------- Player page ---------- */
 .page { min-height: 100%; display: flex; flex-direction: column; }
 .layout { flex: 1; display: flex; align-items: flex-start; }
-.main { --memo-top: 64px; flex: 1 1 460px; min-width: 0; padding: 18px clamp(16px, 3vw, 32px) 48px; display: flex; flex-direction: column; gap: 20px; }
+/* On a wide display the main column stops growing and sits centred; the side panel stays at the right edge. */
+.main { --memo-top: 64px; flex: 1 1 460px; min-width: 0; max-width: 1360px; margin-inline: auto; padding: 18px clamp(16px, 3vw, 32px) 48px; display: flex; flex-direction: column; gap: 20px; }
 .aside {
   flex: 0 1 360px; min-width: 300px; position: sticky; top: 56px; height: calc(100vh - 56px);
   display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line);
@@ -233,7 +234,8 @@ input::placeholder, textarea::placeholder { color: inherit; opacity: 0.5; }
 .game__meta { padding: 10px 14px 12px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .game__meta span, .hero__meta span { display: inline-flex; align-items: center; gap: 5px; }
 
-.games-bar { display: grid; gap: 12px; min-width: 0; }
+/* minmax(0, …) lets the row of games scroll inside the bar instead of widening the whole page. */
+.games-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .games-bar--sticky {
   position: sticky; top: calc(var(--memo-top) + var(--games-bar-offset, 0px)); z-index: 9; margin: 0 -10px; padding: 8px 10px 10px;
   border-radius: 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
@@ -249,14 +251,19 @@ input::placeholder, textarea::placeholder { color: inherit; opacity: 0.5; }
 .strip__game .cover { width: 56px; height: 40px; font-size: 14px; }
 .strip__game span { max-width: 140px; }
 .detail { border-radius: 16px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); animation: detailIn 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.hero { position: relative; height: clamp(220px, 32vh, 400px); }
-.hero .cover { position: absolute; inset: 0; }
+/* The cover is shown whole, never stretched or cropped; a blurred copy of it fills the sides. */
+.hero { position: relative; height: clamp(220px, 32vh, 400px); overflow: hidden; background: #000; }
+.hero__backdrop { position: absolute; inset: -28px; background-size: cover; background-position: center; filter: blur(22px) brightness(0.55) saturate(1.15); }
+.hero .cover { position: absolute; inset: 0; background-color: transparent; background-size: contain; background-repeat: no-repeat; }
+.hero .cover--empty { background: linear-gradient(135deg, var(--elev), #000); }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--panel) 0%, transparent 60%, rgba(0, 0, 0, 0.25) 100%); }
 .hero__body { position: absolute; left: 20px; right: 20px; bottom: 16px; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .hero__title { font-family: var(--font-display); font-weight: 700; font-size: clamp(24px, 3.6vw, 36px); line-height: 1.1; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); }
 .hero__meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: rgba(255, 255, 255, 0.9); }
 .detail__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px 32px; padding: 22px 24px 26px; }
 
+/* A file's download link, with room beside it for the delete button of whoever uploaded it. */
+.file-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; }
 .file { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 8px; text-decoration: none; }
 .file:hover { background: rgba(255, 255, 255, 0.07); }
 .file__name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
