@@ -3,7 +3,7 @@ import { BarChartFill, ChatDotsFill, CheckLg, Clipboard, Controller, MegaphoneFi
 import { useAppDispatch, useAppSelector } from "../store/reduxHooks";
 import SocketAPI, { selectBroadcast, selectMemos, selectPeople, selectPolls, selectServers, selectTheme, SocketActions } from "../services/SocketAPI";
 import { formatTime, getAdminMode, getNick, getUserColor, handleSetNick, handleSetUserColor, hasJoined, PALETTE, pageTitle } from "../utils/helpers";
-import { LangSwitch, Modal, useNarrow } from "../ui/common";
+import { LangSwitch, Markdown, Modal, useNarrow } from "../ui/common";
 import { showToast } from "../ui/toast";
 import Games from "./Games";
 import SidePanel, { PanelTab, useConversations } from "./SidePanel";
@@ -128,7 +128,7 @@ function BroadcastOverlay() {
     <div className="backdrop broadcast" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="broadcast__card" role="alertdialog" aria-modal="true" aria-label={t("messageFromAdmin")}>
         <div className="broadcast__kicker"><MegaphoneFill aria-hidden />{t("messageFromAdmin")}<time>{formatTime(broadcast.date)}</time></div>
-        {broadcast.text && <div className="broadcast__text">{broadcast.text}</div>}
+        {broadcast.text && <div className="broadcast__text"><Markdown>{broadcast.text}</Markdown></div>}
         {broadcast.gifUrl && <img className="broadcast__gif" src={broadcast.gifUrl} alt="GIF" />}
         <button type="button" className="btn btn--primary" style={{ height: 44, padding: "0 28px", fontSize: 14 }} autoFocus onClick={close}>{t("understood")}</button>
         {timed && <div className="muted" style={{ fontSize: 12 }}>{t("closesIn", { n: Math.max(left, 0) })}</div>}
@@ -236,7 +236,7 @@ export default function PlayerPage() {
                 <PinAngleFill className="memo-strip__pin" aria-hidden />
                 <div className="stack" style={{ gap: 4, minWidth: 0 }}>
                   {memos.map((memo) => (
-                    <div className="memo-strip__item" key={memo.id}><span>{memo.text}{memo.gifUrl && <img className="memo-thumb" src={memo.gifUrl} alt="GIF" />}</span><time>{formatTime(memo.date)}</time></div>
+                    <div className="memo-strip__item" key={memo.id}><span><Markdown inline>{memo.text}</Markdown>{memo.gifUrl && <img className="memo-thumb" src={memo.gifUrl} alt="GIF" />}</span><time>{formatTime(memo.date)}</time></div>
                   ))}
                   {memos.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t("noPinnedMessage")}</span>}
                 </div>

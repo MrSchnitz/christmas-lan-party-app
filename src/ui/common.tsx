@@ -38,10 +38,33 @@ export function flattenTree(nodes: LibraryNode[], depth = 0): { node: LibraryNod
   return nodes.flatMap((node) => [{ node, depth }, ...(node.dir ? flattenTree(node.children ?? [], depth + 1) : [])]);
 }
 
-/** Tips are stored as Markdown, as in the previous version of the app. */
-export function TipText({ children }: { children: string }) {
-  return <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>;
+// Links people write open in a new tab, so nobody loses the page (and their place in the chat).
+const mdLink = ({ node, ...props }: any) => <a {...props} target="_blank" rel="noopener noreferrer" />;
+const mdSpan = ({ node, ...props }: any) => <span {...props} />;
+const INLINE_MARKS = ["p", "strong", "em", "del", "code", "a", "br"];
+
+/**
+ * Text written by people (chat, memos, poll descriptions, tips) is shown as Markdown, as in the
+ * previous version of the app. `inline` keeps it within the line it sits in: only bold, italics,
+ * code and links are applied there, anything bigger (lists, headings) stays as plain text.
+ */
+export function Markdown({ children, inline }: { children: string | null | undefined; inline?: boolean }) {
+  if (!children) return null;
+  if (inline) {
+    return (
+      <span className="md md--inline">
+        <ReactMarkdown remarkPlugins={[remarkGfm]} allowedElements={INLINE_MARKS} unwrapDisallowed components={{ a: mdLink, p: mdSpan }}>{children}</ReactMarkdown>
+      </span>
+    );
+  }
+  return (
+    <div className="md">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: mdLink }}>{children}</ReactMarkdown>
+    </div>
+  );
 }
+
+export const TipText = Markdown;
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {

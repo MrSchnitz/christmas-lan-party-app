@@ -4,7 +4,7 @@ import { useAppSelector } from "../store/reduxHooks";
 import SocketAPI, { selectChat, selectPolls } from "../services/SocketAPI";
 import { PoolType } from "../models/types";
 import { PALETTE } from "../utils/helpers";
-import { Avatar, ConfirmButton } from "../ui/common";
+import { Avatar, ConfirmButton, Markdown } from "../ui/common";
 import { showToast } from "../ui/toast";
 import { roster, usePeople } from "../ui/party";
 import { t, tn } from "../i18n";
@@ -94,7 +94,7 @@ function PollCard({ poll, colorOf }: { poll: PoolType; colorOf: (senderId: strin
         ) : (
           <div style={{ minWidth: 0 }}>
             <div className="poll__name">{poll.name}</div>
-            <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{poll.description ? `${poll.description} · ` : ""}{t("votedCount", { n: voters })}</div>
+            <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{poll.description && <><Markdown inline>{poll.description}</Markdown>{" · "}</>}{t("votedCount", { n: voters })}</div>
           </div>
         )}
         <div className="row" style={{ gap: 6, flexShrink: 0 }}>

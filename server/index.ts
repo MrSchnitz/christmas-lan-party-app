@@ -27,6 +27,9 @@ mkdirSync(GAMES_FOLDER, { recursive: true });
 const app = express();
 app.use(express.json());
 app.use("/games", gamesRouter);
+// Settings the page needs. GIPHY asks for GIF searches to be made by the visitor's browser,
+// so the key has to reach the page; it is not a secret.
+app.get("/app-config", (_req, res) => res.json({ giphyKey: process.env.GIPHY_API_KEY || null }));
 
 // The server the app and the sockets run on: HTTPS when a certificate is configured, plain HTTP otherwise.
 const httpServer = useHttps

@@ -5,7 +5,7 @@ import SocketAPI, { selectChat, selectMemos, selectPeople, selectPolls, selectSe
 import { useGetLibraryQuery } from "../services/gamesAPI";
 import { ChatMessageContentType, Theme, UploadMode } from "../models/types";
 import { formatTime, getAdminMode, pageTitle } from "../utils/helpers";
-import { Avatar, ConfirmButton, LangSwitch } from "../ui/common";
+import { Avatar, ConfirmButton, LangSwitch, Markdown } from "../ui/common";
 import { showToast } from "../ui/toast";
 import AdminGames from "./AdminGames";
 import AdminPolls from "./AdminPolls";
@@ -34,7 +34,7 @@ function Memos() {
           <div className="list-row" key={memo.id} style={{ gridTemplateColumns: "auto 1fr auto" }}>
             <PinAngleFill aria-hidden style={{ color: "var(--accent)" }} />
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{memo.text}{memo.gifUrl && <img className="memo-thumb" src={memo.gifUrl} alt="GIF" />}</div>
+              <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}><Markdown inline>{memo.text}</Markdown>{memo.gifUrl && <img className="memo-thumb" src={memo.gifUrl} alt="GIF" />}</div>
               <div className="mono muted" style={{ fontSize: 11, marginTop: 2 }}>{formatTime(memo.date)}</div>
             </div>
             <button type="button" className="icon-btn" aria-label={t("unpin")} title={t("unpin")} onClick={() => SocketAPI.unpinMemo(memo.id)}><XLg aria-hidden /></button>
@@ -131,7 +131,7 @@ function ChatModeration() {
           <div className="list-row mod-row" key={m.id}>
             <time>{formatTime(m.date)}</time>
             <span className="row" style={{ gap: 6, fontWeight: 800 }}><span className="dot" style={{ background: m.color }} />{m.sender}</span>
-            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{m.type === ChatMessageContentType.GIF ? <em className="muted">GIF</em> : m.text}</span>
+            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{m.type === ChatMessageContentType.GIF ? <em className="muted">GIF</em> : <Markdown inline>{m.text}</Markdown>}</span>
             <button type="button" className="icon-btn icon-btn--bare icon-btn--danger icon-btn--sm" aria-label={t("deleteMessage")} title={t("delete")} onClick={() => SocketAPI.deleteMessage(m)}><XLg aria-hidden /></button>
           </div>
         ))}

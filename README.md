@@ -37,6 +37,7 @@ Copy `.env.example` to `.env` and adjust it; every setting is optional.
 | `GAMES_FOLDER` | `./games`      | Folder with downloadable games             |
 | `DB_FILE`      | `./lan-party-db` | SQLite database file                     |
 | `VITE_YEAR`    | —              | Year shown in the banner and page title    |
+| `GIPHY_API_KEY` | —             | Key for the GIF search, see "GIFs" below   |
 | `HTTPS_CERT`   | —              | Certificate file (full chain). With `HTTPS_KEY`, switches HTTPS on |
 | `HTTPS_KEY`    | —              | Private key file for the certificate       |
 | `HTTPS_PORT`   | `443`          | Port for HTTPS; `PORT` then only redirects to it |
@@ -111,7 +112,7 @@ it fast and lets the browser show how much is left.
 The look comes from `src/styles/app.css`. Colours are CSS variables switched by
 `data-theme` on `<html>` (`christmas` or `casual`); the admin picks the theme and
 the server remembers it. Fonts and icons are bundled, so nothing is loaded from
-the internet except GIF search (Tenor).
+the internet except GIF search (GIPHY).
 
 ## Languages
 
@@ -210,6 +211,21 @@ Keep the public `A` record as well: a device with its own DNS setting (a fixed
 `8.8.8.8`, "secure DNS" in a browser, "Private DNS" on Android) skips the Mac's
 DNS and only finds the name when internet is up. The certificate must be issued
 beforehand, while online. GIF search and GIFs already posted need internet.
+
+## GIFs
+
+GIF search uses GIPHY (the Tenor API the app used before was shut down in
+June 2026). Create a key at <https://developers.giphy.com/dashboard/>, put it
+in `.env` as `GIPHY_API_KEY` and restart the app; no rebuild is needed.
+
+- GIPHY wants searches to come straight from the visitor's browser, with no
+  proxy or cache in between. So the server only passes the key to the page,
+  and the players' computers need internet for the GIF tab.
+- A new key is a "beta" key limited to 100 calls an hour, shared by everyone
+  at the party. Opening the GIF tab is one call and so is each search. When
+  the limit is reached the tab says so; an unlimited production key is
+  something GIPHY charges for.
+- The picker shows "Powered by GIPHY", which their terms require.
 
 ## Admin mode
 

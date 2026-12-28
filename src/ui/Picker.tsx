@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { EmojiSmile, FiletypeGif, Search, XLg } from "react-bootstrap-icons";
 import { GifContentType } from "../models/types";
-import { t } from "../i18n";
+import { SERVER_API } from "../config/endpoints";
+import { lang, t } from "../i18n";
 
 const EMOJI_CATS: [string, string, string, string[]][] = [
   ["recent", "🕘", t("emojiRecent"), []],
@@ -20,28 +21,53 @@ const loadRecent = (): string[] => {
   }
 };
 
-// GIFs come from Tenor, as before, so they need internet access on the party network.
-const TENOR = "https://g.tenor.com/v1";
-const TENOR_KEY = "X3W3LC866PJD";
+// GIFs come from GIPHY. Its rules ask for the search to run in the visitor's browser, without a
+// proxy or a cache in between, so the server only hands out the key from its settings.
+const GIPHY = "https://api.giphy.com/v1/gifs";
+let keyRequest: Promise<string | null> | null = null;
+const giphyKey = () =>
+  (keyRequest ??= fetch(`${SERVER_API}/app-config`)
+    .then((response) => response.json())
+    .then((config) => (config.giphyKey as string) || null)
+    .catch(() => {
+      keyRequest = null;
+      return null;
+    }));
+
+type GifProblem = "gifsNoKey" | "gifsLimit" | "gifsBadKey" | "gifsFailed";
 
 function GifGrid({ onPick }: { onPick: (gif: GifContentType) => void }) {
   const [query, setQuery] = useState("");
   const [gifs, setGifs] = useState<{ url: string; dims: [number, number] }[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<GifProblem | null>(null);
 
   useEffect(() => {
     const q = query.trim();
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const url = q.length > 1 ? `${TENOR}/search?key=${TENOR_KEY}&q=${encodeURIComponent(q)}` : `${TENOR}/trending?key=${TENOR_KEY}`;
-        const result = await (await fetch(url, { signal: controller.signal })).json();
-        setGifs(result.results.map((g: { media: any[] }) => g.media[0]?.tinygif).filter(Boolean));
-        setFailed(false);
+        const key = await giphyKey();
+        if (controller.signal.aborted) return;
+        if (!key) return setProblem("gifsNoKey");
+        const params = new URLSearchParams({ api_key: key, limit: "24" });
+        if (q.length > 1) {
+          params.set("q", q.slice(0, 50));
+          params.set("lang", lang);
+        }
+        const response = await fetch(`${GIPHY}/${q.length > 1 ? "search" : "trending"}?${params}`, { signal: controller.signal });
+        if (!response.ok) return setProblem(response.status === 429 ? "gifsLimit" : response.status === 401 || response.status === 403 ? "gifsBadKey" : "gifsFailed");
+        const result = await response.json();
+        // The addresses are used exactly as GIPHY returns them. The 200 px wide version suits both the grid and the chat.
+        const found = (result.data as { images?: Record<string, { url?: string; width?: string; height?: string }> }[]).map((gif) => {
+          const image = gif.images?.fixed_width ?? gif.images?.fixed_height ?? gif.images?.downsized ?? gif.images?.original;
+          return image?.url ? { url: image.url, dims: [Number(image.width) || 200, Number(image.height) || 200] as [number, number] } : null;
+        });
+        setGifs(found.filter((gif): gif is { url: string; dims: [number, number] } => !!gif));
+        setProblem(null);
       } catch (e: any) {
-        if (e?.name !== "AbortError") setFailed(true);
+        if (e?.name !== "AbortError") setProblem("gifsFailed");
       }
-    }, q ? 400 : 0);
+    }, q ? 500 : 0);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -57,14 +83,15 @@ function GifGrid({ onPick }: { onPick: (gif: GifContentType) => void }) {
         </label>
       </div>
       <div className="picker__gifs">
-        {failed && <div className="empty">{t("gifsFailed")}</div>}
-        {!failed && gifs?.length === 0 && <div className="empty">{t("nothingFound")}</div>}
-        {!failed && gifs?.map((gif, i) => (
+        {problem && <div className="empty">{t(problem)}</div>}
+        {!problem && gifs?.length === 0 && <div className="empty">{t("nothingFound")}</div>}
+        {!problem && gifs?.map((gif, i) => (
           <button type="button" key={i} aria-label={t("sendGif")} onClick={() => onPick({ url: gif.url, width: gif.dims[0], height: gif.dims[1] })}>
             <img src={gif.url} alt="" loading="lazy" />
           </button>
         ))}
       </div>
+      <div className="picker__foot">Powered by GIPHY</div>
     </>
   );
 }

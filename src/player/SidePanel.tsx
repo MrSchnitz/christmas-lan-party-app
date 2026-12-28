@@ -4,7 +4,7 @@ import { useAppSelector } from "../store/reduxHooks";
 import SocketAPI, { selectChat, selectConnected, selectDms, selectPolls, selectSeats } from "../services/SocketAPI";
 import { ChatMessageContentType, GifContentType, PoolType } from "../models/types";
 import { formatTime, getUUID } from "../utils/helpers";
-import { Avatar, ConfirmButton } from "../ui/common";
+import { Avatar, ConfirmButton, Markdown } from "../ui/common";
 import { seatCodes, usePeople } from "../ui/party";
 import People from "./People";
 import Picker, { PickerTab } from "../ui/Picker";
@@ -45,7 +45,7 @@ function Message({ m }: { m: Bubble }) {
         <time>{formatTime(m.date)}</time>
       </div>
       <div className={`msg__bubble ${m.gifUrl ? "msg__bubble--gif" : ""}`} style={{ borderLeftColor: m.color }}>
-        {m.gifUrl ? <img src={m.gifUrl} alt="GIF" loading="lazy" /> : m.text}
+        {m.gifUrl ? <img src={m.gifUrl} alt="GIF" loading="lazy" /> : <Markdown>{m.text}</Markdown>}
         {m.onDelete && <button type="button" className="msg__del" aria-label={t("deleteMessage")} onClick={m.onDelete}><XLg aria-hidden /></button>}
       </div>
     </div>
@@ -186,7 +186,7 @@ function PollCard({ poll, admin, identity, onJoin }: { poll: PoolType; admin: bo
       <div className="row" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
         <div style={{ minWidth: 0 }}>
           <div className="poll__name">{poll.name}</div>
-          {poll.description && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{poll.description}</div>}
+          {poll.description && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}><Markdown>{poll.description}</Markdown></div>}
         </div>
         {admin && <ConfirmButton className="icon-btn icon-btn--bare icon-btn--danger" confirmLabel={t("deleteQ")} onConfirm={() => SocketAPI.deletePool(poll.id)}><Trash aria-label={t("deletePoll")} /></ConfirmButton>}
       </div>

@@ -124,3 +124,13 @@ export const pageTitle = (theme: string) => {
   const year = import.meta.env.VITE_YEAR ? ` ${import.meta.env.VITE_YEAR}` : "";
   return (theme === "casual" ? t("titleCasual") : t("titleChristmas")) + year;
 };
+
+/** Markdown marks removed, for places that can only show plain text (system notifications). */
+export const plainText = (text: string | null | undefined) =>
+  (text ?? "")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+])\s+/gm, "")
+    .replace(/\*\*|__|~~|`/g, "")
+    .replace(/\*(\S[^*\n]*)\*/g, "$1")
+    .trim();

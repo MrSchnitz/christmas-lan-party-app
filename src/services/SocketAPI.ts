@@ -20,7 +20,7 @@ import {
 } from "../models/types";
 import { SERVER_SOCKET, SocketNamespaces } from "../config/endpoints";
 import { AppThunk, RootState } from "../store/store";
-import { getAdminMode, getNick, getUserColor, getUUID } from "../utils/helpers";
+import { getAdminMode, getNick, getUserColor, getUUID, plainText } from "../utils/helpers";
 import { sendBrowserNotification } from "../utils/browserNotifications";
 import { t } from "../i18n";
 
@@ -192,7 +192,7 @@ class SocketApi {
     },
   });
 
-  connect = (): AppThunk => (dispatch) => {
+  connect = (): AppThunk => (dispatch, getState) => {
     if (this.started) return;
     this.started = true;
     const actions = this.slice.actions;
@@ -225,7 +225,13 @@ class SocketApi {
     chat.on(SocketEndpoints.teamsDraft, (teams: TeamSetup) => dispatch(actions.setTeamsDraft(teams)));
     chat.on(SocketEndpoints.seats, (seats: Seats) => dispatch(actions.setSeats(seats)));
     chat.on(SocketEndpoints.dms, (dms: DirectMessage[]) => dispatch(actions.setDms(dms)));
-    chat.on(SocketEndpoints.dm, (dm: DirectMessage) => dispatch(actions.addDm(dm)));
+    chat.on(SocketEndpoints.dm, (dm: DirectMessage) => {
+      dispatch(actions.addDm(dm));
+      // The sender gets the message back too; only the other side is notified.
+      if (dm.fromId === getUUID()) return;
+      const from = this.selectDomain(getState()).people.find((person) => person.senderId === dm.fromId)?.name;
+      sendBrowserNotification(from ? t("notifDmTitle", { name: from }) : t("notifDmTitleUnknown"), plainText(dm.text) || "GIF");
+    });
     chat.on(SocketEndpoints.dmDeleted, (id: number) => dispatch(actions.removeDm(id)));
     chat.on(SocketEndpoints.memos, (memos: Memo[]) => dispatch(actions.setMemos(memos)));
     chat.on(SocketEndpoints.servers, (servers: ServerEntry[]) => dispatch(actions.setServers(servers)));
@@ -233,7 +239,7 @@ class SocketApi {
     chat.on(SocketEndpoints.memo, (data: Broadcast | string) => {
       const memo = typeof data === "string" ? { text: data, date: new Date().toString() } : data;
       dispatch(actions.setBroadcast(memo));
-      sendBrowserNotification(t("notifTitle"), memo.text || "GIF");
+      sendBrowserNotification(t("notifTitle"), plainText(memo.text) || "GIF");
     });
     chat.on(SocketEndpoints.adminRefresh, () => {
       // Admins keep their page so they do not lose what they are editing.
@@ -252,6 +258,8 @@ class SocketApi {
         showToast(t("pollExists"), "error");
       } else {
         dispatch(actions.addFeedItem(data));
+        // Whoever made the poll is looking at the page, so this reaches only the others.
+        sendBrowserNotification(t("notifPollTitle"), data.name);
       }
       this.onPoolCreated?.(!failed);
       this.onPoolCreated = null;
