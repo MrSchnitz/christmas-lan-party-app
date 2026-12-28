@@ -171,7 +171,9 @@ certificate for it. Nothing has to be reachable from the internet.
 4. **Start** as usual. The app is at `https://lan.example.com`, and anyone who
    types the name without `https://` is redirected.
 
-Players then click the bell in the header once and allow notifications. A memo
+Notifications are on unless someone turns them off: the browser asks each
+player for permission at their first click on the page, and the bell in the
+header switches them off and on again. A memo
 raises a system notification when the page is not in front; someone looking at
 the page just gets the popup. This works in desktop browsers. Phones mostly do
 not show such notifications from a web page, and Windows hides notifications
