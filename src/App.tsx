@@ -3,7 +3,6 @@ import { useAppDispatch, useAppSelector } from "./store/reduxHooks";
 import SocketAPI, { selectTheme } from "./services/SocketAPI";
 import { pageTitle } from "./utils/helpers";
 import { lang } from "./i18n";
-import { requestBrowserNotificationPermission } from "./utils/browserNotifications";
 import { ToastHost } from "./ui/toast";
 import PlayerPage from "./player/PlayerPage";
 import AdminPage from "./admin/AdminPage";
@@ -18,7 +17,6 @@ export default function App() {
 
   useEffect(() => {
     dispatch(SocketAPI.connect());
-    requestBrowserNotificationPermission();
   }, [dispatch]);
 
   useEffect(() => {

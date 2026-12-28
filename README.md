@@ -35,6 +35,10 @@ npm start          # serves everything on one port
 | `GAMES_FOLDER` | `./games`      | Folder with downloadable games             |
 | `DB_FILE`      | `./lan-party-db` | SQLite database file                     |
 | `VITE_YEAR`    | —              | Year shown in the banner and page title    |
+| `HTTPS_CERT`   | —              | Certificate file (full chain). With `HTTPS_KEY`, switches HTTPS on |
+| `HTTPS_KEY`    | —              | Private key file for the certificate       |
+| `HTTPS_PORT`   | `443`          | Port for HTTPS; `PORT` then only redirects to it |
+| `PUBLIC_HOST`  | —              | Name the certificate is for, e.g. `lan.example.com`; plain-HTTP visitors are sent there |
 
 ## Data
 
@@ -92,6 +96,58 @@ key). Use them through `t("key", { placeholders })` and, for counted things,
 language, add a file with the same keys and register it in `src/i18n/index.ts`.
 Content people type (chat, memos, polls, tips, game and team names) is shown as
 written and is not translated.
+
+## HTTPS and notifications
+
+Browsers allow system notifications and clipboard access only on HTTPS (or
+`localhost`). On a plain `http://` LAN address the app still works, but the bell
+button for memo notifications is hidden and "Kopírovat IP" may be refused.
+
+To run the app on HTTPS in the local network you need a name you own and a
+certificate for it. Nothing has to be reachable from the internet.
+
+1. **DNS.** In your domain's DNS, add an `A` record for a subdomain (say
+   `lan.example.com`) pointing to the server's LAN address, e.g. `192.168.0.10`.
+   Reserve that address for the server in the router. Check from a device on
+   the party Wi-Fi that the name resolves (`ping lan.example.com`); some
+   routers block public names that point to private addresses.
+2. **Certificate.** Get one from Let's Encrypt with the DNS challenge, which
+   proves ownership through a DNS record instead of a reachable server:
+
+   ```bash
+   brew install certbot
+   sudo certbot certonly --manual --preferred-challenges dns -d lan.example.com
+   ```
+
+   Certbot prints a `TXT` record to add under `_acme-challenge.lan`; add it,
+   wait a minute, then continue. Copy the result into the project:
+
+   ```bash
+   mkdir -p certs
+   sudo cp -L /etc/letsencrypt/live/lan.example.com/fullchain.pem certs/
+   sudo cp -L /etc/letsencrypt/live/lan.example.com/privkey.pem certs/
+   sudo chown "$(whoami)" certs/*.pem
+   ```
+
+   The certificate lasts about three months; repeat this step before the next
+   party. `certs/` is ignored by git.
+3. **Configure** `.env`:
+
+   ```
+   PORT=80
+   HTTPS_CERT=./certs/fullchain.pem
+   HTTPS_KEY=./certs/privkey.pem
+   PUBLIC_HOST=lan.example.com
+   ```
+
+4. **Start** as usual. The app is at `https://lan.example.com`, and anyone who
+   types the name without `https://` is redirected.
+
+Players then click the bell in the header once and allow notifications. A memo
+raises a system notification when the page is not in front; someone looking at
+the page just gets the popup. This works in desktop browsers. Phones mostly do
+not show such notifications from a web page, and Windows hides notifications
+during full-screen games unless "Do not disturb" is adjusted.
 
 ## Admin mode
 

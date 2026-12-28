@@ -9,6 +9,7 @@ import Games from "./Games";
 import SidePanel, { PanelTab, useConversations } from "./SidePanel";
 import Teams from "./Teams";
 import MemoComposer from "../ui/MemoComposer";
+import NotifyButton from "../ui/NotifyButton";
 import { t } from "../i18n";
 
 export type Identity = { nick: string; color: string; joined: boolean };
@@ -219,6 +220,7 @@ export default function PlayerPage() {
         <h1 className="topbar__title ellipsis">{pageTitle(theme)}</h1>
         <div className="grow" />
         {onlineCount > 0 && <div className="online hide-narrow"><span className="online__dot" />{onlineCount} online</div>}
+        <NotifyButton />
         <LangSwitch />
         <button type="button" className="pill" onClick={() => setModal("join")}>
           {identity.joined ? <><span className="pill__dot" style={{ background: identity.color }} />{identity.nick}<Pencil aria-hidden style={{ opacity: 0.8, fontSize: 12 }} /></> : t("join")}

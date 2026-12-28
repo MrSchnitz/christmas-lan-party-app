@@ -14,3 +14,6 @@ lan-party-db
 *.db-shm
 backup-before-redesign-*.tar.gz
 Claude outputs/
+
+# HTTPS certificate and key
+certs/

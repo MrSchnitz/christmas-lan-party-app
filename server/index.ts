@@ -1,10 +1,11 @@
 import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
+import { createServer as createHttpsServer } from "https";
 import { Server } from "socket.io";
 import path from "path";
 import { fileURLToPath } from "url";
-import { mkdirSync } from "fs";
+import { mkdirSync, readFileSync } from "fs";
 import { gamesRouter, GAMES_FOLDER } from "./gamesRouter.ts";
 import { registerSockets } from "./sockets.ts";
 
@@ -12,13 +13,25 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === "production";
 
+// HTTPS is switched on by pointing HTTPS_CERT and HTTPS_KEY at a certificate and its key.
+// Browsers only allow notifications and clipboard access on HTTPS (or localhost).
+const HTTPS_CERT = process.env.HTTPS_CERT;
+const HTTPS_KEY = process.env.HTTPS_KEY;
+const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 443;
+/** The name the certificate was issued for; plain-HTTP visitors are sent there. */
+const PUBLIC_HOST = process.env.PUBLIC_HOST;
+const useHttps = !!HTTPS_CERT && !!HTTPS_KEY;
+
 mkdirSync(GAMES_FOLDER, { recursive: true });
 
 const app = express();
 app.use(express.json());
 app.use("/games", gamesRouter);
 
-const httpServer = createServer(app);
+// The server the app and the sockets run on: HTTPS when a certificate is configured, plain HTTP otherwise.
+const httpServer = useHttps
+  ? createHttpsServer({ cert: readFileSync(HTTPS_CERT!), key: readFileSync(HTTPS_KEY!) }, app)
+  : createServer(app);
 
 const io = new Server(httpServer, {
   cors: { origin: "*" },
@@ -50,9 +63,26 @@ if (isProduction) {
   app.use(vite.middlewares);
 }
 
-httpServer.listen(PORT, () => {
-  console.log(
-    `🎄 LAN party app (${isProduction ? "production" : "dev"}) running at http://localhost:${PORT}`,
-  );
-  console.log(`   games folder: ${GAMES_FOLDER}`);
-});
+if (useHttps) {
+  httpServer.listen(HTTPS_PORT, () => {
+    const port = HTTPS_PORT === 443 ? "" : `:${HTTPS_PORT}`;
+    console.log(
+      `🎄 LAN party app (${isProduction ? "production" : "dev"}) running at https://${PUBLIC_HOST ?? "localhost"}${port}`,
+    );
+    console.log(`   games folder: ${GAMES_FOLDER}`);
+  });
+  // Anyone who types the address without https:// lands on the secure one.
+  createServer((req, res) => {
+    const host = PUBLIC_HOST ?? (req.headers.host ?? "localhost").replace(/:\d+$/, "");
+    const port = HTTPS_PORT === 443 ? "" : `:${HTTPS_PORT}`;
+    res.writeHead(302, { Location: `https://${host}${port}${req.url ?? "/"}` });
+    res.end();
+  }).listen(PORT, () => console.log(`   http on port ${PORT} redirects to https`));
+} else {
+  httpServer.listen(PORT, () => {
+    console.log(
+      `🎄 LAN party app (${isProduction ? "production" : "dev"}) running at http://localhost:${PORT}`,
+    );
+    console.log(`   games folder: ${GAMES_FOLDER}`);
+  });
+}
