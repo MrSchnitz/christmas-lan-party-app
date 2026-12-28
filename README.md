@@ -149,6 +149,38 @@ the page just gets the popup. This works in desktop browsers. Phones mostly do
 not show such notifications from a web page, and Windows hides notifications
 during full-screen games unless "Do not disturb" is adjusted.
 
+### Running without internet
+
+With the setup above, the only thing that needs internet during the party is
+looking up the name (`lan.example.com`) in public DNS. To drop that too, answer
+the name from the server itself:
+
+1. Install a small DNS server on the Mac and tell it the name:
+
+   ```bash
+   brew install dnsmasq
+   cat >> "$(brew --prefix)/etc/dnsmasq.conf" <<'CONF'
+   address=/lan.example.com/192.168.0.10
+   server=1.1.1.1
+   no-resolv
+   CONF
+   sudo brew services start dnsmasq
+   dig @127.0.0.1 lan.example.com +short   # should print 192.168.0.10
+   ```
+
+   `no-resolv` with an explicit `server` matters: once the router hands out the
+   Mac as DNS server, the Mac must not ask itself.
+2. In the router's DHCP settings, set Primary DNS to the Mac's address and
+   Secondary DNS to `1.1.1.1` (the fallback while the Mac is off). Reconnect
+   the devices so they pick it up.
+3. Rehearse: unplug the router's internet cable, reconnect a second computer
+   and open `https://lan.example.com`.
+
+Keep the public `A` record as well: a device with its own DNS setting (a fixed
+`8.8.8.8`, "secure DNS" in a browser, "Private DNS" on Android) skips the Mac's
+DNS and only finds the name when internet is up. The certificate must be issued
+beforehand, while online. GIF search and GIFs already posted need internet.
+
 ## Admin mode
 
 Set an `adminMode` cookie in the browser (any value), for example in the
