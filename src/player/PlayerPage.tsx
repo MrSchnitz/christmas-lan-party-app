@@ -232,13 +232,13 @@ export default function PlayerPage() {
         {!panelView && (
           <main className="main" style={{ ["--games-bar-offset" as any]: `${memoShown ? memoHeight + 8 : 0}px` }}>
             {memoShown && (
-              <section className="memo-strip" ref={memoRef} aria-label={t("pinnedMessages")}>
+              <section className={`memo-strip ${admin ? "memo-strip--admin" : ""}`} ref={memoRef} aria-label={t("pinnedMessages")}>
                 <PinAngleFill className="memo-strip__pin" aria-hidden />
                 <div className="stack" style={{ gap: 4, minWidth: 0 }}>
                   {memos.map((memo) => (
                     <div className="memo-strip__item" key={memo.id}><span><Markdown inline>{memo.text}</Markdown>{memo.gifUrl && <img className="memo-thumb" src={memo.gifUrl} alt="GIF" />}</span><time>{formatTime(memo.date)}</time></div>
                   ))}
-                  {memos.length === 0 && <span className="muted" style={{ fontSize: 13 }}>{t("noPinnedMessage")}</span>}
+                  {memos.length === 0 && <span className="memo-strip__empty">{t("noPinnedMessage")}</span>}
                 </div>
                 {admin ? <button type="button" className="btn btn--primary btn--sm" onClick={() => setModal("memo")}><MegaphoneFill aria-hidden />{t("newMessage")}</button> : <span />}
               </section>
