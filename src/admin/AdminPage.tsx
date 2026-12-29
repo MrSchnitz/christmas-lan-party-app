@@ -96,7 +96,7 @@ function People() {
       </div>
       <div className="stack" style={{ gap: 6 }}>
         {people.map((person) => (
-          <div className="list-row" key={person.senderId} style={{ gridTemplateColumns: "auto 1fr auto auto", padding: "8px 12px" }}>
+          <div className="list-row" key={person.senderId} style={{ gridTemplateColumns: "auto 1fr auto auto auto", padding: "8px 12px" }}>
             <Avatar name={person.name} color={person.color} />
             <span className="ellipsis" style={{ fontWeight: 700 }}>{person.name}</span>
             <span className="row muted" style={{ gap: 6, fontSize: 12 }}>{person.online && <><span className="online__dot" />online</>}</span>
@@ -104,6 +104,9 @@ function People() {
               {t("mayUpload")}
               <button type="button" className="switch" role="switch" aria-checked={person.canUpload} aria-label={t("personMayUpload", { name: person.name })} onClick={() => SocketAPI.allowUpload(person.senderId, !person.canUpload)} />
             </label>
+            <ConfirmButton className="icon-btn icon-btn--bare icon-btn--danger icon-btn--sm" confirmLabel="?" onConfirm={() => (SocketAPI.removePerson(person.senderId), showToast(t("personRemoved", { name: person.name })))}>
+              <Trash aria-label={t("removePersonNamed", { name: person.name })} />
+            </ConfirmButton>
           </div>
         ))}
         {people.length === 0 && <div className="empty">{t("nobodyJoined")}</div>}

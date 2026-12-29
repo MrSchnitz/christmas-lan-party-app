@@ -89,6 +89,10 @@ export function upsertPerson(person: { senderId: string; sender: string; color: 
   ).run(String(person.senderId), String(person.sender), String(person.color || "#607d8b"));
 }
 
+export function deletePerson(senderId: string): void {
+  db.prepare(`DELETE FROM person WHERE senderId = ?`).run(senderId);
+}
+
 export function setCanUpload(senderId: string, allow: boolean): void {
   db.prepare(`UPDATE person SET canUpload = ? WHERE senderId = ?`).run(allow ? 1 : 0, senderId);
 }

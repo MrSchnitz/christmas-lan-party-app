@@ -28,6 +28,9 @@ export const handleSetNick = (nick: string) => {
   });
 };
 
+/** Signs this browser out of the party. Its id and colour stay, so joining again brings the same person back. */
+export const forgetNick = () => Cookies.remove(cChatCookies.nick);
+
 export const handleSetUserColor = (color: string = "#C10C06") => {
   Cookies.set(cChatCookies.color, color);
 };

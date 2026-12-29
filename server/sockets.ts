@@ -28,6 +28,7 @@ import {
   getTheme,
   getUploadMode,
   saveServers,
+  deletePerson,
   setCanUpload,
   setTheme,
   setUploadMode,
@@ -42,6 +43,7 @@ import {
   getSeats,
   getTeamsDraft,
   getTeamsPublished,
+  forgetPerson,
   publishTeams,
   unpublishTeams,
   saveDm,
@@ -78,6 +80,8 @@ export const EVENTS = {
   hello: "hello",
   people: "people",
   personAllow: "personAllow",
+  personRemove: "personRemove",
+  removed: "removed",
   uploads: "uploads",
   uploadsSet: "uploadsSet",
   bulkMessages: "bulkMessages",
@@ -106,6 +110,8 @@ export function registerSockets(io: Server) {
     return getPeople().map((person) => ({ ...person, online: ids.has(person.senderId) }));
   };
   const room = (personId: string) => `person:${personId}`;
+  // The same switch the pages use: a browser with the adminMode cookie is an admin.
+  const isAdminSocket = (socket: Socket) => /(?:^|;\s*)adminMode=[^;\s]/.test(socket.handshake.headers.cookie ?? "");
   const introduce = (socket: Socket, person: { senderId: string; sender: string; color: string }) => {
     if (!person?.senderId || !person.sender) return;
     const id = String(person.senderId);
@@ -220,6 +226,32 @@ export function registerSockets(io: Server) {
         introduce(socket, person);
       } catch (e) {
         console.error("[chat] hello error", e);
+      }
+    });
+
+    // Removing someone: they leave every list of people, and their own browsers are signed out so
+    // that they do not come straight back. They can join again under a name like anyone else.
+    socket.on(EVENTS.personRemove, (senderId: unknown) => {
+      try {
+        if (!isAdminSocket(socket)) return;
+        const id = String(senderId ?? "");
+        if (!id) return;
+        deletePerson(id);
+        const party = forgetPerson(id);
+        chat.to(room(id)).emit(EVENTS.removed);
+        for (const [socketId, personId] of online) {
+          if (personId !== id) continue;
+          online.delete(socketId);
+          chat.sockets.get(socketId)?.leave(room(id));
+        }
+        chat.emit(EVENTS.people, people());
+        chat.emit(EVENTS.teams, party.teams);
+        chat.emit(EVENTS.teamsDraft, party.teamsDraft);
+        chat.emit(EVENTS.seats, party.seats);
+        // Conversations with the removed person disappear for whoever had one.
+        for (const [socketId, personId] of online) chat.sockets.get(socketId)?.emit(EVENTS.dms, getDms(personId));
+      } catch (e) {
+        console.error("[chat] remove person error", e);
       }
     });
 

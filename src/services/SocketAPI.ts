@@ -20,7 +20,7 @@ import {
 } from "../models/types";
 import { SERVER_SOCKET, SocketNamespaces } from "../config/endpoints";
 import { AppThunk, RootState } from "../store/store";
-import { getAdminMode, getNick, getUserColor, getUUID, plainText } from "../utils/helpers";
+import { forgetNick, getAdminMode, getNick, getUserColor, getUUID, plainText } from "../utils/helpers";
 import { sendBrowserNotification } from "../utils/browserNotifications";
 import { t } from "../i18n";
 
@@ -51,6 +51,8 @@ export const SocketEndpoints = {
   hello: "hello",
   people: "people",
   personAllow: "personAllow",
+  personRemove: "personRemove",
+  removed: "removed",
   uploads: "uploads",
   uploadsSet: "uploadsSet",
   teams: "teams",
@@ -242,6 +244,11 @@ class SocketApi {
       dispatch(actions.setBroadcast(memo));
       sendBrowserNotification(t("notifTitle"), plainText(memo.text) || "GIF");
     });
+    // An admin removed this person: forget the name here, so the page asks for one again.
+    chat.on(SocketEndpoints.removed, () => {
+      forgetNick();
+      window.location.reload();
+    });
     chat.on(SocketEndpoints.adminRefresh, () => {
       // Admins keep their page so they do not lose what they are editing.
       if (!getAdminMode()) window.location.reload();
@@ -318,6 +325,7 @@ class SocketApi {
 
   public allowUpload = (senderId: string, allow: boolean) =>
     this.SOCKET_CHAT.emit(SocketEndpoints.personAllow, { senderId, allow });
+  public removePerson = (senderId: string) => this.SOCKET_CHAT.emit(SocketEndpoints.personRemove, senderId);
 
   /* TEAMS, SEATS, PRIVATE MESSAGES */
   public saveTeamsDraft = (draft: TeamSetup): AppThunk => (dispatch) => {

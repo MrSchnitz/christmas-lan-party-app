@@ -60,6 +60,24 @@ export function publishTeams(): TeamSetup {
   return draft;
 }
 
+/**
+ * Takes a removed person out of everything that lists people: both copies of the teams, the seat
+ * map and private messages. What they wrote in the public chat and how they voted stays.
+ */
+export function forgetPerson(senderId: string): { teams: TeamSetup | null; teamsDraft: TeamSetup; seats: Seats } {
+  const without = (setup: TeamSetup): TeamSetup => ({ ...setup, teams: setup.teams.map((team) => ({ ...team, players: team.players.filter((id) => id !== senderId) })) });
+  const teamsDraft = without(getTeamsDraft());
+  writeJson("teamsDraft", teamsDraft);
+  const published = getTeamsPublished();
+  const teams = published ? without(published) : null;
+  if (teams) writeJson("teamsPublished", teams);
+  const seats = getSeats();
+  delete seats.assign[senderId];
+  writeJson("seatAssign", seats.assign);
+  db.prepare(`DELETE FROM dm WHERE fromId = ? OR toId = ?`).run(senderId, senderId);
+  return { teams, teamsDraft, seats };
+}
+
 /** Takes the teams away from the players again. The admin's draft stays as it is. */
 export function unpublishTeams(): null {
   writeJson("teamsPublished", null);
