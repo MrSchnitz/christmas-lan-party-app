@@ -4,6 +4,7 @@ import {
   clearChat,
   deleteMessage,
   getMessages,
+  messageSender,
   saveMessage,
   type ChatMessage,
 } from "./chatRepository.ts";
@@ -35,6 +36,7 @@ import {
   upsertPerson,
   type ServerEntry,
 } from "./stateRepository.ts";
+import { isAdminCookie } from "./admin.ts";
 
 import {
   assignSeat,
@@ -110,8 +112,14 @@ export function registerSockets(io: Server) {
     return getPeople().map((person) => ({ ...person, online: ids.has(person.senderId) }));
   };
   const room = (personId: string) => `person:${personId}`;
-  // The same switch the pages use: a browser with the adminMode cookie is an admin.
-  const isAdminSocket = (socket: Socket) => /(?:^|;\s*)adminMode=[^;\s]/.test(socket.handshake.headers.cookie ?? "");
+  // A socket belongs to the admin when the browser that opened it carries the admin cookie.
+  // The cookie is read when the connection is made, which is why signing in reloads the page.
+  const isAdminSocket = (socket: Socket) => isAdminCookie(socket.handshake.headers.cookie);
+  /** Drops the listed events unless they come from the admin. One place instead of a check in every handler. */
+  const adminOnly = (socket: Socket, events: string[]) =>
+    socket.use(([event], next) => {
+      if (!events.includes(event) || isAdminSocket(socket)) next();
+    });
   const introduce = (socket: Socket, person: { senderId: string; sender: string; color: string }) => {
     if (!person?.senderId || !person.sender) return;
     const id = String(person.senderId);
@@ -126,6 +134,11 @@ export function registerSockets(io: Server) {
   chat.on("connection", (socket) => {
     console.log(`[chat] client connected: ${socket.id}`);
     socket.emit(EVENTS.bulkMessages, getMessages());
+    adminOnly(socket, [
+      EVENTS.teamsDraftSave, EVENTS.teamsPublish, EVENTS.teamsUnpublish, EVENTS.seatLayoutSave, EVENTS.seatAssign,
+      EVENTS.personRemove, EVENTS.personAllow, EVENTS.uploadsSet, EVENTS.memo, EVENTS.memoUnpin, EVENTS.serversSave,
+      EVENTS.themeSet, EVENTS.clearChat, EVENTS.adminRefresh,
+    ]);
 
     socket.on("disconnect", () => {
       console.log(`[chat] client disconnected: ${socket.id}`);
@@ -152,6 +165,9 @@ export function registerSockets(io: Server) {
 
     socket.on(EVENTS.deleteMsg, (messageId: string) => {
       try {
+        // People delete their own messages; the admin deletes any.
+        const own = !!online.get(socket.id) && messageSender(messageId) === online.get(socket.id);
+        if (!own && !isAdminSocket(socket)) return;
         deleteMessage(messageId);
         chat.emit(EVENTS.deleteMsg, getMessages());
       } catch (e) {
@@ -233,7 +249,6 @@ export function registerSockets(io: Server) {
     // that they do not come straight back. They can join again under a name like anyone else.
     socket.on(EVENTS.personRemove, (senderId: unknown) => {
       try {
-        if (!isAdminSocket(socket)) return;
         const id = String(senderId ?? "");
         if (!id) return;
         deletePerson(id);
@@ -335,6 +350,7 @@ export function registerSockets(io: Server) {
 
   pool.on("connection", (socket) => {
     console.log(`[pool] client connected: ${socket.id}`);
+    adminOnly(socket, [EVENTS.poolVoteAdmin, EVENTS.updatePool, EVENTS.updatePoolOption, EVENTS.deletePool]);
 
     socket.on(EVENTS.poolCreate, (data: PoolCreateDTO) => {
       try {

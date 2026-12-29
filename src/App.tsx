@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "./store/reduxHooks";
 import SocketAPI, { selectTheme } from "./services/SocketAPI";
-import { pageTitle } from "./utils/helpers";
+import { forgetAdmin, getAdminMode, pageTitle } from "./utils/helpers";
+import { getAuthStatus } from "./services/auth";
 import { lang } from "./i18n";
 import { ToastHost } from "./ui/toast";
 import PlayerPage from "./player/PlayerPage";
@@ -18,6 +19,18 @@ export default function App() {
   useEffect(() => {
     dispatch(SocketAPI.connect());
   }, [dispatch]);
+
+  // An admin cookie the server does not accept (the password changed, or it was set by hand) is dropped,
+  // so the page does not show admin controls that would do nothing.
+  useEffect(() => {
+    if (!getAdminMode()) return;
+    getAuthStatus().then((status) => {
+      if (status && !status.admin) {
+        forgetAdmin();
+        window.location.reload();
+      }
+    });
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

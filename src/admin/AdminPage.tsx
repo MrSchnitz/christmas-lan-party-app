@@ -1,10 +1,12 @@
-import { useState } from "react";
-import { ArrowClockwise, ArrowLeft, BarChartFill, ChatDotsFill, Controller, Grid3x3Gap, HddNetwork, PersonLinesFill, MegaphoneFill, PeopleFill, PinAngleFill, PlusLg, SendFill, Trash, XLg } from "react-bootstrap-icons";
+import { useEffect, useState } from "react";
+import { ArrowClockwise, ArrowLeft, BarChartFill, BoxArrowRight, ChatDotsFill, Controller, Grid3x3Gap, HddNetwork, PersonLinesFill, MegaphoneFill, PeopleFill, PinAngleFill, PlusLg, SendFill, Trash, XLg } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "../store/reduxHooks";
 import SocketAPI, { selectChat, selectMemos, selectPeople, selectPolls, selectSeats, selectServers, selectTeamsDraft, selectTheme, selectUploads } from "../services/SocketAPI";
 import { useGetLibraryQuery } from "../services/gamesAPI";
 import { ChatMessageContentType, Theme, UploadMode } from "../models/types";
-import { formatTime, getAdminMode, pageTitle } from "../utils/helpers";
+import { forgetAdmin, formatTime, getAdminMode, pageTitle } from "../utils/helpers";
+import { getAuthStatus } from "../services/auth";
+import AdminLogin from "./AdminLogin";
 import { Avatar, ConfirmButton, LangSwitch, Markdown } from "../ui/common";
 import { showToast } from "../ui/toast";
 import AdminGames from "./AdminGames";
@@ -159,18 +161,12 @@ export default function AdminPage() {
     chat: useAppSelector(selectChat).length,
   };
   const [section, setSection] = useState<Section>("memo");
+  const [canSignOut, setCanSignOut] = useState(false);
+  useEffect(() => {
+    getAuthStatus().then((status) => setCanSignOut(!!status?.password));
+  }, []);
 
-  if (!getAdminMode()) {
-    return (
-      <div className="backdrop" style={{ background: "none" }}>
-        <div className="modal">
-          <div className="modal__title">{t("adminsOnly")}</div>
-          <p className="muted">{t("adminsOnlyText")}</p>
-          <a className="btn btn--primary" href="/"><ArrowLeft aria-hidden />{t("backToPage")}</a>
-        </div>
-      </div>
-    );
-  }
+  if (!getAdminMode()) return <AdminLogin />;
 
   const nav: [Section, string, JSX.Element][] = [
     ["memo", t("memos"), <PinAngleFill aria-hidden />],
@@ -196,6 +192,8 @@ export default function AdminPage() {
         <div className="grow" />
         <LangSwitch />
         <a className="pill" href="/"><ArrowLeft aria-hidden /><span className="hide-narrow">{t("backToPage")}</span><span className="show-narrow">{t("back")}</span></a>
+        {/* Signing out only makes sense when there is a password to come back with. */}
+        {canSignOut && <button type="button" className="pill pill--icon" aria-label={t("adminSignOut")} title={t("adminSignOut")} onClick={() => (forgetAdmin(), window.location.reload())}><BoxArrowRight aria-hidden /></button>}
       </header>
       <div className="admin__body">
         <nav className="admin-nav" aria-label={t("adminSections")}>

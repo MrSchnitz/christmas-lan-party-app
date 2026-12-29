@@ -100,6 +100,11 @@ export function changeNameOrColor(data: { color: string; sender: string; senderI
   );
 }
 
+/** Who wrote a message, to check that someone deleting it is its author. */
+export function messageSender(messageId: string | number): string | undefined {
+  return (db.prepare(`SELECT senderId FROM chat_message WHERE id = ?`).get(messageId) as { senderId: string } | undefined)?.senderId;
+}
+
 export function deleteMessage(messageId: string | number): void {
   db.prepare(`DELETE FROM chat_message WHERE id = ?`).run(messageId);
 }

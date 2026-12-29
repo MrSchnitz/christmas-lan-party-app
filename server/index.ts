@@ -7,6 +7,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { mkdirSync, readFileSync } from "fs";
 import { gamesRouter, GAMES_FOLDER } from "./gamesRouter.ts";
+import { authRouter } from "./authRouter.ts";
 import { registerSockets } from "./sockets.ts";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,7 @@ mkdirSync(GAMES_FOLDER, { recursive: true });
 const app = express();
 app.use(express.json());
 app.use("/games", gamesRouter);
+app.use("/auth", authRouter);
 // Settings the page needs. GIPHY asks for GIF searches to be made by the visitor's browser,
 // so the key has to reach the page; it is not a secret.
 app.get("/app-config", (_req, res) => res.json({ giphyKey: process.env.GIPHY_API_KEY || null }));

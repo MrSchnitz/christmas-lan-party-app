@@ -38,6 +38,7 @@ Copy `.env.example` to `.env` and adjust it; every setting is optional.
 | `DB_FILE`      | `./lan-party-db` | SQLite database file                     |
 | `VITE_YEAR`    | —              | Year shown in the banner and page title    |
 | `GIPHY_API_KEY` | —             | Key for the GIF search, see "GIFs" below   |
+| `ADMIN_PASSWORD` | —            | Password for the admin page, see "Admin mode" below |
 | `HTTPS_CERT`   | —              | Certificate file (full chain). With `HTTPS_KEY`, switches HTTPS on |
 | `HTTPS_KEY`    | —              | Private key file for the certificate       |
 | `HTTPS_PORT`   | `443`          | Port for HTTPS; `PORT` then only redirects to it |
@@ -233,11 +234,27 @@ in `.env` as `GIPHY_API_KEY` and restart the app; no rebuild is needed.
 
 ## Admin mode
 
-Set an `adminMode` cookie in the browser (any value), for example in the
-console: `document.cookie = "adminMode=1; path=/; max-age=31536000"`. It unlocks
-`/admin`, the "Admin" link and the memo button on the player page, and deleting
-other people's chat messages. As before, this is a convenience switch checked
-in the browser only, not real access control.
+Set `ADMIN_PASSWORD` in `.env` and restart. Opening `/admin` then asks for the
+password, once per browser (it stays signed in for 180 days; the button in the
+admin page's header signs out). Being the admin unlocks `/admin`, the "Admin"
+link and the memo button on the player page, and deleting other people's chat
+messages, files and tips.
+
+- The password itself never reaches the page. The browser keeps a cookie with a
+  value derived from it, which the server checks on every admin action: the
+  `/games` requests that only an admin may make, and the admin's live actions
+  (memos, servers, theme, teams, seats, people, uploads setting, poll editing,
+  clearing the chat, refreshing everyone).
+- Changing the password signs every browser out.
+- Wrong guesses are slowed down, and after eight in ten minutes the address
+  has to wait.
+- Use HTTPS (see above) if the network is not one you trust: over plain http
+  the password and the cookie can be read by someone listening on the network.
+
+Without `ADMIN_PASSWORD` the old convenience switch still works: a browser with
+an `adminMode` cookie of any value is an admin, for example after
+`document.cookie = "adminMode=1; path=/; max-age=31536000"` in the console.
+That is not access control, anyone can do it.
 
 ## Who may upload
 

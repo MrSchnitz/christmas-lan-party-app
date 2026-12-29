@@ -28,6 +28,9 @@ export const handleSetNick = (nick: string) => {
   });
 };
 
+/** Stops this browser being the admin. */
+export const forgetAdmin = () => Cookies.remove(cChatCookies.adminMode);
+
 /** Signs this browser out of the party. Its id and colour stay, so joining again brings the same person back. */
 export const forgetNick = () => Cookies.remove(cChatCookies.nick);
 

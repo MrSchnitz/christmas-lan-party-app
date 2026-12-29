@@ -8,6 +8,7 @@ import path, { join } from "path";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "./db.ts";
 import { mayUpload } from "./stateRepository.ts";
+import { isAdminCookie } from "./admin.ts";
 
 export const GAMES_FOLDER = process.env.GAMES_FOLDER || join(process.cwd(), "games");
 
@@ -80,8 +81,8 @@ function cookie(req: Request, name: string): string | undefined {
   return undefined;
 }
 
-// The same switch the pages use: a browser with the adminMode cookie is an admin.
-const isAdmin = (req: Request) => !!cookie(req, "adminMode");
+// The admin is whoever signed in with ADMIN_PASSWORD, or, when none is set, any browser with the adminMode cookie.
+const isAdmin = (req: Request) => isAdminCookie(req.headers.cookie);
 
 function requireAdmin(req: Request, res: Response, next: NextFunction) {
   if (isAdmin(req)) return next();
