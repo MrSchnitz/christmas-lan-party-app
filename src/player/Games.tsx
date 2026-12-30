@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, CloudArrowDown, CloudArrowDownFill, Files, Lightbulb, PlusLg, Trash } from "react-bootstrap-icons";
-import { LibraryGame } from "../models/types";
+import { LibraryGame, LibraryNode } from "../models/types";
 import { downloadUrl, useAddGameNoteMutation, useDeletePathMutation, useGetGameNotesQuery, useGetLibraryQuery } from "../services/gamesAPI";
 import { formatSize, gameTitle, getAdminMode } from "../utils/helpers";
 import { ConfirmButton, Cover, FileIcon, flattenTree } from "../ui/common";
@@ -13,6 +13,15 @@ import { useAppSelector } from "../store/reduxHooks";
 import { selectCanUpload } from "../services/SocketAPI";
 import { t, tn } from "../i18n";
 
+
+/**
+ * What downloading a game or a folder fetches. Several files come as one zip; a single file has
+ * nothing to pack, so it is handed over as it is, under its own name.
+ */
+function packed(path: string, nodes: LibraryNode[]): { path: string; zip: boolean } {
+  const files = flattenTree(nodes).filter(({ node }) => !node.dir);
+  return files.length === 1 ? { path: files[0].node.path, zip: false } : { path, zip: true };
+}
 
 function AddTip({ game, onAddTip }: { game: string; onAddTip: (then: () => void) => void }) {
   const [open, setOpen] = useState(false);
@@ -125,7 +134,7 @@ export default function Games({ onAddTip }: { onAddTip: (then: () => void) => vo
                   <div className="hero__meta"><span className="mono">{formatSize(detail.size)}</span>{meta(detail)}</div>
                 </div>
                 {detail.fileCount > 0 && (
-                  <a className="btn btn--primary" style={{ height: 40, padding: "0 16px" }} href={downloadUrl(`/${detail.name}`)} download>
+                  <a className="btn btn--primary" style={{ height: 40, padding: "0 16px" }} href={downloadUrl(packed(`/${detail.name}`, detail.files).path)} download>
                     <CloudArrowDownFill aria-hidden />{t("downloadAll")}
                   </a>
                 )}
@@ -136,7 +145,7 @@ export default function Games({ onAddTip }: { onAddTip: (then: () => void) => vo
                 <div className="label" style={{ marginBottom: 4 }}>{t("files")}</div>
                 {flattenTree(detail.files).map(({ node, depth }) => (
                   <div className="file-row" key={node.path} style={{ marginLeft: depth * 18 }}>
-                    <a className="file" href={downloadUrl(node.path)} download title={node.dir ? t("downloadZip") : t("download")}>
+                    <a className="file" href={downloadUrl(node.dir ? packed(node.path, node.children ?? []).path : node.path)} download title={node.dir && packed(node.path, node.children ?? []).zip ? t("downloadZip") : t("download")}>
                       <span className="file__name"><FileIcon node={node} /><span className="ellipsis">{node.name}</span></span>
                       <span className="file__side">{formatSize(node.size)}<CloudArrowDown aria-hidden style={{ fontSize: 14 }} /></span>
                     </a>
