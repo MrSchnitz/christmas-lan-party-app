@@ -20,6 +20,7 @@ const cs = {
   adminWrongPassword: "Špatné heslo.",
   adminsOnly: "Jen pro adminy",
   adminsOnlyText: "Tahle stránka se otevře jen v prohlížeči, který má zapnutý admin režim.",
+  adoptedIdentity: "Z tohohle zařízení už je přidaný {name}. Pokračuješ jako {name}.",
   allGames: "Všechny hry",
   allInTeams: "Všichni jsou v týmech.",
   allVotedHere: "Všichni už hlasovali pro tuto možnost.",

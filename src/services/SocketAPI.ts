@@ -20,7 +20,7 @@ import {
 } from "../models/types";
 import { SERVER_SOCKET, SocketNamespaces } from "../config/endpoints";
 import { AppThunk, RootState } from "../store/store";
-import { forgetNick, getAdminMode, getNick, getUserColor, getUUID, plainText } from "../utils/helpers";
+import { adoptIdentity, forgetNick, getAdminMode, getNick, getUserColor, getUUID, plainText } from "../utils/helpers";
 import { sendBrowserNotification } from "../utils/browserNotifications";
 import { t } from "../i18n";
 
@@ -52,6 +52,7 @@ export const SocketEndpoints = {
   people: "people",
   personAllow: "personAllow",
   personRemove: "personRemove",
+  identity: "identity",
   removed: "removed",
   uploads: "uploads",
   uploadsSet: "uploadsSet",
@@ -244,6 +245,10 @@ class SocketApi {
       const memo = typeof data === "string" ? { text: data, date: new Date().toString() } : data;
       dispatch(actions.setBroadcast(memo));
       sendBrowserNotification(t("notifTitle"), plainText(memo.text) || "GIF");
+    });
+    // This device already has a person (one account per device): carry on as them.
+    chat.on(SocketEndpoints.identity, (person: { senderId: string; sender: string; color: string }) => {
+      if (person?.senderId && person.senderId !== getUUID()) adoptIdentity(person);
     });
     // An admin removed this person: forget the name here, so the page asks for one again.
     chat.on(SocketEndpoints.removed, () => {

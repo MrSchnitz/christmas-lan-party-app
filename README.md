@@ -39,6 +39,7 @@ Copy `.env.example` to `.env` and adjust it; every setting is optional.
 | `VITE_YEAR`    | —              | Year shown in the banner and page title    |
 | `GIPHY_API_KEY` | —             | Key for the GIF search, see "GIFs" below   |
 | `ADMIN_PASSWORD` | —            | Password for the admin page, see "Admin mode" below |
+| `ONE_ACCOUNT_PER_DEVICE` | on  | `off` lets one device hold several accounts, see below |
 | `HTTPS_CERT`   | —              | Certificate file (full chain). With `HTTPS_KEY`, switches HTTPS on |
 | `HTTPS_KEY`    | —              | Private key file for the certificate       |
 | `HTTPS_PORT`   | `443`          | Port for HTTPS; `PORT` then only redirects to it |
@@ -260,6 +261,25 @@ Without `ADMIN_PASSWORD` the old convenience switch still works: a browser with
 an `adminMode` cookie of any value is an admin, for example after
 `document.cookie = "adminMode=1; path=/; max-age=31536000"` in the console.
 That is not access control, anyone can do it.
+
+## One account per device
+
+Who somebody is lives in their browser's cookies, so an anonymous window or a
+second browser would be a new person with their own votes. To stop that, the
+server remembers which device (network address) each person joined from. A
+browser with no identity yet that joins from a device somebody joined from in
+the last 12 hours is not given a new account: it carries on as that person and
+says so.
+
+- It cannot stop a second device (a phone next to the PC): that is a different
+  address.
+- Two people sharing one computer become one account.
+- So do devices behind a second router or Wi-Fi extender that hides them
+  behind one address.
+- The server's own machine is exempt, so several accounts can be tried there.
+- Set `ONE_ACCOUNT_PER_DEVICE=off` in `.env` to turn it off, for example when
+  the app sits behind a proxy on another machine, where every visitor would
+  look like the same device.
 
 ## Who may upload
 

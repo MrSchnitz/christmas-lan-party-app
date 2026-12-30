@@ -21,6 +21,7 @@ const en: Record<keyof typeof cs, string> = {
   adminWrongPassword: "Wrong password.",
   adminsOnly: "Admins only",
   adminsOnlyText: "This page only opens in a browser that has admin mode switched on.",
+  adoptedIdentity: "{name} has already joined from this device. You continue as {name}.",
   allGames: "All games",
   allInTeams: "Everyone is in a team.",
   allVotedHere: "Everyone has already voted for this option.",

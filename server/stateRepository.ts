@@ -80,13 +80,39 @@ export function getPeople(): Person[] {
   return rows.map((row) => ({ ...row, canUpload: !!row.canUpload }));
 }
 
-/** Records a person the first time they join and keeps their nick and colour current. */
-export function upsertPerson(person: { senderId: string; sender: string; color: string }): void {
+/**
+ * Records a person the first time they join and keeps their nick and colour current.
+ * `address` is the device they are on right now; without one (the server's own machine) the last known stays.
+ */
+export function upsertPerson(person: { senderId: string; sender: string; color: string }, address: string | null = null): void {
   if (!person?.senderId || !person.sender) return;
   db.prepare(
-    `INSERT INTO person (senderId, name, color) VALUES (?, ?, ?)
-     ON CONFLICT(senderId) DO UPDATE SET name = excluded.name, color = excluded.color`,
-  ).run(String(person.senderId), String(person.sender), String(person.color || "#607d8b"));
+    `INSERT INTO person (senderId, name, color, address, seenAt) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(senderId) DO UPDATE SET name = excluded.name, color = excluded.color,
+       address = COALESCE(excluded.address, person.address), seenAt = excluded.seenAt`,
+  ).run(String(person.senderId), String(person.sender), String(person.color || "#607d8b"), address, Date.now());
+}
+
+export const personExists = (senderId: string) => !!db.prepare(`SELECT 1 FROM person WHERE senderId = ?`).get(senderId);
+
+// One account per device.
+//
+// A browser without an identity yet (an anonymous window, another browser, cleared cookies) that
+// joins from a device someone joined from recently is not given a second account: it continues
+// as that person. Addresses are handed out again by the router after a while, so only a recent
+// visit counts; an old one would hand a newcomer somebody else's account.
+const DEVICE_MEMORY_MS = 12 * 60 * 60 * 1000;
+
+/** Off only when ONE_ACCOUNT_PER_DEVICE is set to off, false, no or 0. */
+export const onePerDevice = () => !["off", "false", "no", "0"].includes((process.env.ONE_ACCOUNT_PER_DEVICE ?? "").trim().toLowerCase());
+
+/** Who joined from this address lately: someone online now if there is one, otherwise whoever was seen last. */
+export function personOnDevice(address: string, online: Set<string>): Person | undefined {
+  const rows = db
+    .prepare(`SELECT senderId, name, color, canUpload FROM person WHERE address = ? AND seenAt > ? ORDER BY seenAt DESC`)
+    .all(address, Date.now() - DEVICE_MEMORY_MS) as any[];
+  const found = rows.find((row) => online.has(row.senderId)) ?? rows[0];
+  return found && { ...found, canUpload: !!found.canUpload };
 }
 
 export function deletePerson(senderId: string): void {

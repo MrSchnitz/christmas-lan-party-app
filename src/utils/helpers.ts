@@ -10,15 +10,46 @@ export const cChatCookies = {
   adminMode: "adminMode",
 };
 
+// Who this browser is stays remembered after the browser is closed, so people do not come back as someone new.
+const KEEP = { expires: 365 };
+const ADOPTED_KEY = "adoptedAs";
+
+/**
+ * The server found that this device already has a person: this browser becomes that person.
+ * The page is loaded again so that everything starts from the right identity.
+ */
+export const adoptIdentity = (person: { senderId: string; sender: string; color: string }) => {
+  Cookies.set(cChatCookies.uuid, person.senderId, KEEP);
+  Cookies.set(cChatCookies.nick, person.sender, KEEP);
+  Cookies.set(cChatCookies.color, person.color, KEEP);
+  try {
+    sessionStorage.setItem(ADOPTED_KEY, person.sender);
+  } catch {
+    /* without storage there is just no note after the reload */
+  }
+  window.location.reload();
+};
+
+/** The name taken over just before this page load, once. */
+export const takeAdoptedName = (): string | null => {
+  try {
+    const name = sessionStorage.getItem(ADOPTED_KEY);
+    sessionStorage.removeItem(ADOPTED_KEY);
+    return name;
+  } catch {
+    return null;
+  }
+};
+
 export const handleSetNick = (nick: string) => {
-  Cookies.set(cChatCookies.nick, nick);
+  Cookies.set(cChatCookies.nick, nick, KEEP);
 
   if (!Cookies.get(cChatCookies.color)) {
     handleSetUserColor();
   }
 
   if (!Cookies.get(cChatCookies.uuid)) {
-    Cookies.set(cChatCookies.uuid, uuid());
+    Cookies.set(cChatCookies.uuid, uuid(), KEEP);
   }
 
   SocketAPI.handleChangeNameOrColor({
@@ -35,7 +66,7 @@ export const forgetAdmin = () => Cookies.remove(cChatCookies.adminMode);
 export const forgetNick = () => Cookies.remove(cChatCookies.nick);
 
 export const handleSetUserColor = (color: string = "#C10C06") => {
-  Cookies.set(cChatCookies.color, color);
+  Cookies.set(cChatCookies.color, color, KEEP);
 };
 
 export const getNick = () => {

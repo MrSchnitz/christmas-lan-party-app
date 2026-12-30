@@ -30,6 +30,9 @@ import {
   getUploadMode,
   saveServers,
   deletePerson,
+  onePerDevice,
+  personExists,
+  personOnDevice,
   setCanUpload,
   setTheme,
   setUploadMode,
@@ -85,6 +88,7 @@ export const EVENTS = {
   people: "people",
   personAllow: "personAllow",
   personRemove: "personRemove",
+  identity: "identity",
   removed: "removed",
   uploads: "uploads",
   uploadsSet: "uploadsSet",
@@ -122,10 +126,24 @@ export function registerSockets(io: Server) {
     socket.use(([event], next) => {
       if (!events.includes(event) || isAdminSocket(socket)) next();
     });
+  /** The device a socket comes from, or null for the server's own machine, where the one-account rule does not apply. */
+  const deviceOf = (socket: Socket): string | null => {
+    const address = String(socket.handshake.address ?? "").replace(/^::ffff:/, "");
+    return !address || address === "::1" || address.startsWith("127.") ? null : address;
+  };
   const introduce = (socket: Socket, person: { senderId: string; sender: string; color: string }) => {
     if (!person?.senderId || !person.sender) return;
     const id = String(person.senderId);
-    upsertPerson(person);
+    const device = deviceOf(socket);
+    // A new identity from a device that already has a person: the browser is told to carry on as that person.
+    if (device && onePerDevice() && !personExists(id)) {
+      const owner = personOnDevice(device, new Set(online.values()));
+      if (owner) {
+        socket.emit(EVENTS.identity, { senderId: owner.senderId, sender: owner.name, color: owner.color });
+        return;
+      }
+    }
+    upsertPerson(person, device);
     online.set(socket.id, id);
     // Private messages are delivered to a room per person, so every tab of theirs gets them.
     socket.join(room(id));

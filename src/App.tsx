@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "./store/reduxHooks";
 import SocketAPI, { selectTheme } from "./services/SocketAPI";
-import { forgetAdmin, getAdminMode, pageTitle } from "./utils/helpers";
+import { forgetAdmin, getAdminMode, pageTitle, takeAdoptedName } from "./utils/helpers";
 import { getAuthStatus } from "./services/auth";
-import { lang } from "./i18n";
-import { ToastHost } from "./ui/toast";
+import { lang, t } from "./i18n";
+import { showToast, ToastHost } from "./ui/toast";
 import PlayerPage from "./player/PlayerPage";
 import AdminPage from "./admin/AdminPage";
 
@@ -19,6 +19,12 @@ export default function App() {
   useEffect(() => {
     dispatch(SocketAPI.connect());
   }, [dispatch]);
+
+  // After the server put this browser on the account its device already has, say so once.
+  useEffect(() => {
+    const name = takeAdoptedName();
+    if (name) showToast(t("adoptedIdentity", { name }));
+  }, []);
 
   // An admin cookie the server does not accept (the password changed, or it was set by hand) is dropped,
   // so the page does not show admin controls that would do nothing.
