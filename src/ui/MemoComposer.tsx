@@ -1,6 +1,7 @@
 import { ReactNode, useState } from "react";
 import { EmojiSmile, FiletypeGif, SendFill, XLg } from "react-bootstrap-icons";
 import SocketAPI from "../services/SocketAPI";
+import MarkdownEditor from "./MarkdownEditor";
 import { t } from "../i18n";
 import Picker, { PickerTab } from "./Picker";
 
@@ -30,7 +31,7 @@ export default function MemoComposer({ rows = 3, onSent, children }: { rows?: nu
   const toggle = (tab: PickerTab) => setPicker(picker === tab ? null : tab);
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <textarea className="textarea" rows={rows} placeholder={t("memoPh")} aria-label={t("memoText")} value={text} onChange={(e) => setText(e.target.value)} />
+      <MarkdownEditor value={text} onChange={setText} rows={rows} placeholder={t("memoPh")} ariaLabel={t("memoText")} />
       {gif && (
         <div className="memo-gif">
           <img src={gif} alt="GIF" />

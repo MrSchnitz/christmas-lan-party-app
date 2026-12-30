@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, CloudArrowDown, CloudArrowDownFill, Files, Lightbulb, PlusLg, Trash } from "react-bootstrap-icons";
 import { LibraryGame } from "../models/types";
-import { downloadUrl, useAddGameNoteMutation, useDeleteGameNoteMutation, useDeletePathMutation, useGetGameNotesQuery, useGetLibraryQuery } from "../services/gamesAPI";
-import { formatSize, gameTitle } from "../utils/helpers";
-import { ConfirmButton, Cover, FileIcon, flattenTree, TipText } from "../ui/common";
+import { downloadUrl, useAddGameNoteMutation, useDeletePathMutation, useGetGameNotesQuery, useGetLibraryQuery } from "../services/gamesAPI";
+import { formatSize, gameTitle, getAdminMode } from "../utils/helpers";
+import { ConfirmButton, Cover, FileIcon, flattenTree } from "../ui/common";
+import MarkdownEditor from "../ui/MarkdownEditor";
+import Tip from "../ui/Tip";
 import { showToast } from "../ui/toast";
 import UploadBox from "../ui/UploadBox";
 import EmptyGames from "./EmptyGames";
@@ -30,7 +32,7 @@ function AddTip({ game, onAddTip }: { game: string; onAddTip: (then: () => void)
   if (!open) return <button type="button" className="btn btn--sm" onClick={() => onAddTip(() => setOpen(true))}><PlusLg aria-hidden />{t("addTip")}</button>;
   return (
     <div className="stack">
-      <textarea className="textarea" rows={3} placeholder={t("newTipPh")} value={text} autoFocus onChange={(e) => setText(e.target.value)} />
+      <MarkdownEditor value={text} onChange={setText} rows={3} autoFocus placeholder={t("newTipPh")} ariaLabel={t("newTip")} />
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button type="button" className="btn btn--sm" onClick={() => setOpen(false)}>{t("cancel")}</button>
         <button type="button" className="btn btn--primary btn--sm" disabled={isLoading || !text.trim()} onClick={save}>{t("saveTip")}</button>
@@ -42,14 +44,9 @@ function AddTip({ game, onAddTip }: { game: string; onAddTip: (then: () => void)
 export default function Games({ onAddTip }: { onAddTip: (then: () => void) => void }) {
   const { data: games = [], isLoading, isError } = useGetLibraryQuery();
   const [deletePath] = useDeletePathMutation();
-  const [deleteNote] = useDeleteGameNoteMutation();
   const removeFile = async (path: string) => {
     const ok = await deletePath(path).unwrap().catch(() => false);
     showToast(ok ? t("fileDeleted") : t("deleteFailed"), ok ? "ok" : "error");
-  };
-  const removeTip = async (id: string) => {
-    const ok = await deleteNote(String(id)).unwrap().then(() => true, () => false);
-    showToast(ok ? t("tipDeleted") : t("deleteFailed"), ok ? "ok" : "error");
   };
   const { data: notes = [] } = useGetGameNotesQuery();
   const canUpload = useAppSelector(selectCanUpload);
@@ -156,16 +153,7 @@ export default function Games({ onAddTip }: { onAddTip: (then: () => void) => vo
               </div>
               <div className="stack">
                 <div className="label">{t("tipsAndTricks")}</div>
-                {tipsOf(detail).map((note) => (
-                  <div className={`tip ${note.mine ? "tip--row" : ""}`} key={note.id}>
-                    <div style={{ minWidth: 0 }}><TipText>{note.content}</TipText></div>
-                    {note.mine && (
-                      <ConfirmButton className="icon-btn icon-btn--bare icon-btn--danger icon-btn--sm" confirmLabel="?" onConfirm={() => removeTip(note.id)}>
-                        <Trash aria-label={t("deleteTip")} />
-                      </ConfirmButton>
-                    )}
-                  </div>
-                ))}
+                {tipsOf(detail).map((note) => <Tip key={note.id} note={note} canChange={!!note.mine || !!getAdminMode()} />)}
                 <AddTip game={detail.name} onAddTip={onAddTip} />
               </div>
             </div>

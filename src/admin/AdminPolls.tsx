@@ -5,6 +5,7 @@ import SocketAPI, { selectChat, selectPolls } from "../services/SocketAPI";
 import { PoolType } from "../models/types";
 import { PALETTE } from "../utils/helpers";
 import { Avatar, ConfirmButton, Markdown } from "../ui/common";
+import MarkdownEditor from "../ui/MarkdownEditor";
 import { showToast } from "../ui/toast";
 import { roster, usePeople } from "../ui/party";
 import { t, tn } from "../i18n";
@@ -30,7 +31,7 @@ function NewPoll() {
     <div className="card stack" style={{ gap: 10 }}>
       <div className="label">{t("newPoll")}</div>
       <input className="input" style={{ height: 38, fontSize: 14 }} placeholder={t("pollName")} aria-label={t("pollName")} value={name} onChange={(e) => setName(e.target.value)} />
-      <textarea className="textarea" rows={2} placeholder={t("descOptional")} aria-label={t("pollDesc")} value={description} onChange={(e) => setDescription(e.target.value)} />
+      <MarkdownEditor value={description} onChange={setDescription} rows={2} placeholder={t("descOptional")} ariaLabel={t("pollDesc")} />
       <div className="stack" style={{ gap: 6 }}>
         {options.map((value, i) => (
           <div className="row" key={i} style={{ gap: 6 }}>
@@ -89,7 +90,7 @@ function PollCard({ poll, colorOf }: { poll: PoolType; colorOf: (senderId: strin
         {draft ? (
           <div className="stack grow" style={{ gap: 6 }}>
             <input className="input" style={{ fontSize: 15, fontWeight: 800, borderColor: "var(--accent)" }} placeholder={t("pollName")} aria-label={t("pollName")} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            <textarea className="textarea" rows={3} style={{ fontSize: 12 }} placeholder={t("descOptional")} aria-label={t("pollDesc")} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+            <MarkdownEditor value={draft.description} onChange={(description) => setDraft({ ...draft, description })} rows={3} fontSize={12} placeholder={t("descOptional")} ariaLabel={t("pollDesc")} />
           </div>
         ) : (
           <div style={{ minWidth: 0 }}>

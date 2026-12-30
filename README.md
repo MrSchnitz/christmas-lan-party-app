@@ -98,9 +98,13 @@ Adding a game: copy its folder into `GAMES_FOLDER` on the server (best for big
 games) and reload the page, or use the admin page (create folder, upload,
 cover, rename, tips). Players the admin allows can upload from the player page.
 
-Deleting: an admin can delete anything. Other people can delete the files they
-uploaded and the tips they wrote themselves (the app remembers who added what,
-from this version on), but nothing else.
+Changing things: an admin can delete anything and edit any tip. Other people
+can delete the files they uploaded, and edit or delete the tips they wrote
+themselves (the app remembers who added what, from this version on), but
+nothing else.
+
+Tips, poll descriptions and memos are written in Markdown. Their fields have a
+small toolbar (bold, italics, code, link, lists, quote) and a preview.
 
 Downloading a single file sends it straight from disk. Downloading a folder
 sends it as a zip that is written on the fly, one file at a time, so its size

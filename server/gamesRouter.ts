@@ -440,10 +440,21 @@ gamesRouter.post("/game-note", (req, res) => {
   }
 });
 
+// Admins edit any tip, other people only the ones they wrote.
 gamesRouter.put("/game-note", (req, res) => {
   try {
-    const { noteId, content } = req.body;
-    db.prepare(`UPDATE game_note SET content = ? WHERE id = ?`).run(content, noteId);
+    const senderId = cookie(req, "uuid");
+    const content = String(req.body?.content ?? "").trim();
+    const note = db.prepare(`SELECT senderId FROM game_note WHERE id = ?`).get(req.body?.noteId) as { senderId: string | null } | undefined;
+    if (!note || !content) {
+      res.status(400).json(false);
+      return;
+    }
+    if (!isAdmin(req) && !(senderId && note.senderId === senderId)) {
+      res.status(403).json(false);
+      return;
+    }
+    db.prepare(`UPDATE game_note SET content = ? WHERE id = ?`).run(content, req.body.noteId);
     res.json(true);
   } catch (e) {
     console.log("Update game note error", e);

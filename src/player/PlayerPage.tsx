@@ -10,6 +10,7 @@ import SidePanel, { PanelTab, useConversations } from "./SidePanel";
 import Teams from "./Teams";
 import MemoComposer from "../ui/MemoComposer";
 import NotifyButton from "../ui/NotifyButton";
+import MarkdownEditor from "../ui/MarkdownEditor";
 import { t } from "../i18n";
 
 export type Identity = { nick: string; color: string; joined: boolean };
@@ -74,7 +75,7 @@ export function PollModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={t("newPoll")} onClose={onClose}>
       <input className="input" style={{ height: 40, fontSize: 15 }} placeholder={t("pollName")} value={name} autoFocus onChange={(e) => setName(e.target.value)} />
-      <textarea className="textarea" rows={2} placeholder={t("descOptional")} value={description} onChange={(e) => setDescription(e.target.value)} />
+      <MarkdownEditor value={description} onChange={setDescription} rows={2} placeholder={t("descOptional")} ariaLabel={t("pollDesc")} />
       <div className="stack" style={{ gap: 6 }}>
         {options.map((value, i) => (
           <div className="row" key={i} style={{ gap: 6 }}>

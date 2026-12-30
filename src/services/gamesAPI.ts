@@ -21,6 +21,10 @@ export const gamesApi = createApi({
       query: (body) => ({ url: "/game-note", method: "POST", body }),
       invalidatesTags: ["Notes"],
     }),
+    updateGameNote: builder.mutation<boolean, { noteId: string; content: string }>({
+      query: (body) => ({ url: "/game-note", method: "PUT", body }),
+      invalidatesTags: ["Notes"],
+    }),
     deleteGameNote: builder.mutation<unknown, string>({
       query: (noteId) => ({ url: `/game-note?noteId=${enc(noteId)}`, method: "DELETE" }),
       invalidatesTags: ["Notes"],
@@ -45,6 +49,7 @@ export const {
   useGetLibraryQuery,
   useGetGameNotesQuery,
   useAddGameNoteMutation,
+  useUpdateGameNoteMutation,
   useDeleteGameNoteMutation,
   useCreateFolderMutation,
   useDeletePathMutation,

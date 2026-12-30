@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import { FolderPlus, PlusLg, Trash } from "react-bootstrap-icons";
 import { LibraryGame } from "../models/types";
-import { gamesApi, uploadCover, useAddGameNoteMutation, useCreateFolderMutation, useDeleteGameNoteMutation, useDeletePathMutation, useGetGameNotesQuery, useGetLibraryQuery, useRenameGameMutation } from "../services/gamesAPI";
+import { gamesApi, uploadCover, useAddGameNoteMutation, useCreateFolderMutation, useDeletePathMutation, useGetGameNotesQuery, useGetLibraryQuery, useRenameGameMutation } from "../services/gamesAPI";
 import { useAppDispatch } from "../store/reduxHooks";
 import { formatSize } from "../utils/helpers";
-import { ConfirmButton, Cover, FileIcon, flattenTree, TipText } from "../ui/common";
+import { ConfirmButton, Cover, FileIcon, flattenTree } from "../ui/common";
+import MarkdownEditor from "../ui/MarkdownEditor";
+import Tip from "../ui/Tip";
 import { showToast } from "../ui/toast";
 import UploadBox, { validName } from "../ui/UploadBox";
 import { t, tn } from "../i18n";
@@ -17,7 +19,6 @@ function Editor({ game, onRenamed, onDeleted }: { game: LibraryGame; onRenamed: 
   const [deletePath] = useDeletePathMutation();
   const [createFolder] = useCreateFolderMutation();
   const [addNote] = useAddGameNoteMutation();
-  const [deleteNote] = useDeleteGameNoteMutation();
   const [title, setTitle] = useState(game.name);
   const [tip, setTip] = useState("");
   const [over, setOver] = useState(false);
@@ -87,13 +88,8 @@ function Editor({ game, onRenamed, onDeleted }: { game: LibraryGame; onRenamed: 
 
         <div className="stack">
           <div className="label">{t("tipsAndTricks")}</div>
-          {tips.map((note) => (
-            <div className="tip tip--row" key={note.id}>
-              <div style={{ minWidth: 0 }}><TipText>{note.content}</TipText></div>
-              <button type="button" className="icon-btn icon-btn--bare icon-btn--danger icon-btn--sm" aria-label={t("deleteTip")} title={t("delete")} onClick={() => deleteNote(String(note.id))}><Trash aria-hidden /></button>
-            </div>
-          ))}
-          <textarea className="textarea" rows={2} style={{ fontSize: 13 }} placeholder={t("newTipPh")} aria-label={t("newTip")} value={tip} onChange={(e) => setTip(e.target.value)} />
+          {tips.map((note) => <Tip key={note.id} note={note} canChange />)}
+          <MarkdownEditor value={tip} onChange={setTip} rows={2} fontSize={13} placeholder={t("newTipPh")} ariaLabel={t("newTip")} />
           <button type="button" className="btn btn--sm" style={{ height: 32 }} disabled={!tip.trim()} onClick={saveTip}><PlusLg aria-hidden />{t("addTip")}</button>
         </div>
       </div>
