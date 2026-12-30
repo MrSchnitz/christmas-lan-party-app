@@ -40,6 +40,7 @@ import { isAdminCookie } from "./admin.ts";
 
 import {
   assignSeat,
+  clearSeats,
   deleteDm,
   getDms,
   getSeats,
@@ -63,6 +64,7 @@ export const EVENTS = {
   teamsUnpublish: "teamsUnpublish",
   seats: "seats",
   seatLayoutSave: "seatLayoutSave",
+  seatsClear: "seatsClear",
   seatTake: "seatTake",
   seatAssign: "seatAssign",
   dms: "dms",
@@ -135,7 +137,7 @@ export function registerSockets(io: Server) {
     console.log(`[chat] client connected: ${socket.id}`);
     socket.emit(EVENTS.bulkMessages, getMessages());
     adminOnly(socket, [
-      EVENTS.teamsDraftSave, EVENTS.teamsPublish, EVENTS.teamsUnpublish, EVENTS.seatLayoutSave, EVENTS.seatAssign,
+      EVENTS.teamsDraftSave, EVENTS.teamsPublish, EVENTS.teamsUnpublish, EVENTS.seatLayoutSave, EVENTS.seatsClear, EVENTS.seatAssign,
       EVENTS.personRemove, EVENTS.personAllow, EVENTS.uploadsSet, EVENTS.memo, EVENTS.memoUnpin, EVENTS.serversSave,
       EVENTS.themeSet, EVENTS.clearChat, EVENTS.adminRefresh,
     ]);
@@ -205,6 +207,8 @@ export function registerSockets(io: Server) {
       guard("seat layout", () => chat.emit(EVENTS.seats, saveSeatLayout(layout))));
 
     // A player sits down themselves: only as the person this tab introduced itself as.
+    socket.on(EVENTS.seatsClear, () => guard("seats clear", () => chat.emit(EVENTS.seats, clearSeats())));
+
     socket.on(EVENTS.seatTake, (key: string | null) =>
       guard("seat take", () => {
         const me = online.get(socket.id);

@@ -111,6 +111,13 @@ export function getSeats(): Seats {
   return { layout: readJson<SeatLayout | null>("seatLayout", null), assign: readJson<SeatAssign>("seatAssign", {}) };
 }
 
+/** Removes the seat map altogether: the room and who sits where. Players then see no seat map. */
+export function clearSeats(): Seats {
+  writeJson("seatLayout", null);
+  writeJson("seatAssign", {});
+  return { layout: null, assign: {} };
+}
+
 export function saveSeatLayout(input: any): Seats {
   const cols = Math.max(2, Math.min(12, Math.round(Number(input?.cols)) || 2));
   const rows = Math.max(1, Math.min(8, Math.round(Number(input?.rows)) || 1));

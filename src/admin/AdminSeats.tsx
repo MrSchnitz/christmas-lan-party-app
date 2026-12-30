@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { CheckLg, PersonDash, XLg } from "react-bootstrap-icons";
+import { CheckLg, PersonDash, Trash, XLg } from "react-bootstrap-icons";
 import { useAppSelector } from "../store/reduxHooks";
 import SocketAPI, { selectSeats } from "../services/SocketAPI";
 import { SeatLayout } from "../models/types";
-import { Avatar } from "../ui/common";
+import { Avatar, ConfirmButton } from "../ui/common";
 import { DEFAULT_LAYOUT, resizeLayout, roster, seatCodes, SeatGrid, seatKey, usePeople } from "../ui/party";
 import { showToast } from "../ui/toast";
 import { t, tn } from "../i18n";
@@ -32,6 +32,8 @@ export default function AdminSeats() {
   const edit = (next: SeatLayout) => (setLayout(next), setPicked(null));
   const setSize = (dc: number, dr: number) => edit(resizeLayout(layout, Math.max(2, Math.min(12, layout.cols + dc)), Math.max(1, Math.min(8, layout.rows + dr))));
   const save = () => (SocketAPI.saveSeatLayout(layout), showToast(t("layoutSaved")));
+  // Removing takes the map away from the players and frees every seat. What is drawn here stays, unsaved, in case it is wanted back.
+  const remove = () => (SocketAPI.clearSeats(), setTool("s"), setPicked(null), showToast(t("seatsRemoved")));
   const chooseTool = (next: Tool) => {
     if (next === "@" && dirty) return showToast(t("saveLayoutFirst"), "error");
     setTool(next);
@@ -64,6 +66,7 @@ export default function AdminSeats() {
             {stepper(t("columns"), layout.cols, (d) => setSize(d, 0))}
             {stepper(t("rows"), layout.rows, (d) => setSize(0, d))}
             <button type="button" className={`btn btn--sm push ${dirty ? "btn--primary" : "btn--quiet"}`} style={{ height: 32 }} disabled={!dirty} onClick={save}><CheckLg aria-hidden />{dirty ? t("saveLayout") : t("saved")}</button>
+            {saved && <ConfirmButton onConfirm={remove}><Trash aria-hidden />{t("removeSeats")}</ConfirmButton>}
           </div>
           <div style={{ maxWidth: 560 }}>
             <SeatGrid layout={layout} assign={dirty ? {} : assign} get={get} gap={8} cell={({ key, index, isSeat, code, occupant }) => {

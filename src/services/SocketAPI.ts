@@ -62,6 +62,7 @@ export const SocketEndpoints = {
   teamsUnpublish: "teamsUnpublish",
   seats: "seats",
   seatLayoutSave: "seatLayoutSave",
+  seatsClear: "seatsClear",
   seatTake: "seatTake",
   seatAssign: "seatAssign",
   dms: "dms",
@@ -337,6 +338,7 @@ class SocketApi {
   public unpublishTeams = () => this.SOCKET_CHAT.emit(SocketEndpoints.teamsUnpublish);
 
   public saveSeatLayout = (layout: Seats["layout"]) => this.SOCKET_CHAT.emit(SocketEndpoints.seatLayoutSave, layout);
+  public clearSeats = () => this.SOCKET_CHAT.emit(SocketEndpoints.seatsClear);
 
   /** Sit down on a free seat yourself, or stand up with null. */
   public takeSeat = (key: string | null) => this.SOCKET_CHAT.emit(SocketEndpoints.seatTake, key);
