@@ -5,7 +5,7 @@ import { downloadUrl, useAddGameNoteMutation, useDeletePathMutation, useGetGameN
 import { formatSize, gameTitle, getAdminMode } from "../utils/helpers";
 import { ConfirmButton, Cover, FileIcon, flattenTree } from "../ui/common";
 import MarkdownEditor from "../ui/MarkdownEditor";
-import Tip from "../ui/Tip";
+import TipList from "../ui/TipList";
 import { showToast } from "../ui/toast";
 import UploadBox from "../ui/UploadBox";
 import EmptyGames from "./EmptyGames";
@@ -153,7 +153,7 @@ export default function Games({ onAddTip }: { onAddTip: (then: () => void) => vo
               </div>
               <div className="stack">
                 <div className="label">{t("tipsAndTricks")}</div>
-                {tipsOf(detail).map((note) => <Tip key={note.id} note={note} canChange={!!note.mine || !!getAdminMode()} />)}
+                <TipList game={detail.name} notes={tipsOf(detail)} sortable={!!getAdminMode()} canChange={(note) => !!note.mine || !!getAdminMode()} />
                 <AddTip game={detail.name} onAddTip={onAddTip} />
               </div>
             </div>

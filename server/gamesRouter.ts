@@ -425,7 +425,7 @@ gamesRouter.put("/rename", requireAdmin, async (req, res) => {
 // The author's id stays on the server; the page only learns which tips are the visitor's own.
 gamesRouter.get("/game-note", (req, res) => {
   const senderId = cookie(req, "uuid");
-  const notes = db.prepare(`SELECT id, gameName, content, senderId FROM game_note ORDER BY id`).all() as { id: number; gameName: string; content: string; senderId: string | null }[];
+  const notes = db.prepare(`SELECT id, gameName, content, senderId FROM game_note ORDER BY position IS NULL, position, id`).all() as { id: number; gameName: string; content: string; senderId: string | null }[];
   res.json(notes.map(({ senderId: author, ...note }) => (senderId && author === senderId ? { ...note, mine: true } : note)));
 });
 
@@ -436,6 +436,20 @@ gamesRouter.post("/game-note", (req, res) => {
     res.json(true);
   } catch (e) {
     console.log("Save game note error", e);
+    res.status(500).json(false);
+  }
+});
+
+// The admin puts a game's tips in order: the ids in the order they should show.
+gamesRouter.put("/game-note/order", requireAdmin, (req, res) => {
+  try {
+    const gameName = String(req.body?.gameName ?? "");
+    const ids: unknown[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    const place = db.prepare(`UPDATE game_note SET position = ? WHERE id = ? AND gameName = ?`);
+    db.transaction(() => ids.forEach((id, index) => place.run(index, String(id), gameName)))();
+    res.json(true);
+  } catch (e) {
+    console.log("Reorder game notes error", e);
     res.status(500).json(false);
   }
 });

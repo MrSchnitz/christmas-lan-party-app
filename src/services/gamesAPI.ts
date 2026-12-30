@@ -25,6 +25,25 @@ export const gamesApi = createApi({
       query: (body) => ({ url: "/game-note", method: "PUT", body }),
       invalidatesTags: ["Notes"],
     }),
+    reorderGameNotes: builder.mutation<boolean, { gameName: string; ids: string[] }>({
+      query: (body) => ({ url: "/game-note/order", method: "PUT", body }),
+      // The list jumps to the new order at once and goes back if the server refuses.
+      async onQueryStarted({ gameName, ids }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          gamesApi.util.updateQueryData("getGameNotes", undefined, (notes) => {
+            const places = notes.map((note, index) => (note.gameName === gameName ? index : -1)).filter((index) => index >= 0);
+            const ordered = places.map((index) => notes[index]).sort((a, b) => ids.indexOf(String(a.id)) - ids.indexOf(String(b.id)));
+            places.forEach((index, i) => (notes[index] = ordered[i]));
+          }),
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
+      invalidatesTags: ["Notes"],
+    }),
     deleteGameNote: builder.mutation<unknown, string>({
       query: (noteId) => ({ url: `/game-note?noteId=${enc(noteId)}`, method: "DELETE" }),
       invalidatesTags: ["Notes"],
@@ -50,6 +69,7 @@ export const {
   useGetGameNotesQuery,
   useAddGameNoteMutation,
   useUpdateGameNoteMutation,
+  useReorderGameNotesMutation,
   useDeleteGameNoteMutation,
   useCreateFolderMutation,
   useDeletePathMutation,

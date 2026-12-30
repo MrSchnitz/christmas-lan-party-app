@@ -98,7 +98,8 @@ Adding a game: copy its folder into `GAMES_FOLDER` on the server (best for big
 games) and reload the page, or use the admin page (create folder, upload,
 cover, rename, tips). Players the admin allows can upload from the player page.
 
-Changing things: an admin can delete anything and edit any tip. Other people
+Changing things: an admin can delete anything, edit any tip and put a game's
+tips in order (drag a tip by its grip, or focus the grip and use the arrow keys). Other people
 can delete the files they uploaded, and edit or delete the tips they wrote
 themselves (the app remembers who added what, from this version on), but
 nothing else.

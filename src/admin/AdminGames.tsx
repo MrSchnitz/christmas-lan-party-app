@@ -6,7 +6,7 @@ import { useAppDispatch } from "../store/reduxHooks";
 import { formatSize } from "../utils/helpers";
 import { ConfirmButton, Cover, FileIcon, flattenTree } from "../ui/common";
 import MarkdownEditor from "../ui/MarkdownEditor";
-import Tip from "../ui/Tip";
+import TipList from "../ui/TipList";
 import { showToast } from "../ui/toast";
 import UploadBox, { validName } from "../ui/UploadBox";
 import { t, tn } from "../i18n";
@@ -88,7 +88,7 @@ function Editor({ game, onRenamed, onDeleted }: { game: LibraryGame; onRenamed: 
 
         <div className="stack">
           <div className="label">{t("tipsAndTricks")}</div>
-          {tips.map((note) => <Tip key={note.id} note={note} canChange />)}
+          <TipList game={game.name} notes={tips} sortable canChange={() => true} />
           <MarkdownEditor value={tip} onChange={setTip} rows={2} fontSize={13} placeholder={t("newTipPh")} ariaLabel={t("newTip")} />
           <button type="button" className="btn btn--sm" style={{ height: 32 }} disabled={!tip.trim()} onClick={saveTip}><PlusLg aria-hidden />{t("addTip")}</button>
         </div>

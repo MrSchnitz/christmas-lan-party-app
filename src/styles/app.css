@@ -306,6 +306,12 @@ input::placeholder, textarea::placeholder { color: inherit; opacity: 0.5; }
 .md th, .md td { padding: 2px 8px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
 .md hr { border: none; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
 .md--inline > span + span::before { content: " "; }
+/* Reordering tips: the grip, the tip being dragged, and a line where it would land. */
+.tip-slot { position: relative; }
+.tip-slot--dragged { opacity: 0.45; }
+.tip-slot--before::before, .tip-slot--after::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--gold); pointer-events: none; }
+.tip-slot--before::before { top: -6px; } .tip-slot--after::after { bottom: -6px; }
+.tip-handle { cursor: grab; color: var(--muted); } .tip-handle:active { cursor: grabbing; }
 .tip--row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
 .dropzone {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; border-radius: 8px;

@@ -84,6 +84,8 @@ function addColumn(table: string, column: string, definition: string) {
 addColumn("memo", "gifUrl", "varchar");
 // Who wrote a tip and who uploaded a file, so that they can delete their own. Older tips have no author.
 addColumn("game_note", "senderId", "varchar");
+// The order the admin gave a game's tips. Tips without one (new ones) follow, oldest first.
+addColumn("game_note", "position", "integer");
 db.exec(`CREATE TABLE IF NOT EXISTS "upload" ("path" varchar PRIMARY KEY NOT NULL, "senderId" varchar NOT NULL)`);
 
 // Everyone who already chatted is known from the start; people who only voted have no colour on record.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { Pencil, Trash } from "react-bootstrap-icons";
 import { GameNoteType } from "../models/types";
 import { useDeleteGameNoteMutation, useUpdateGameNoteMutation } from "../services/gamesAPI";
@@ -10,8 +10,9 @@ import { t } from "../i18n";
 /**
  * One tip for a game. Whoever wrote it, and the admin, can edit and delete it;
  * the server checks the same thing, `canChange` only decides whether the buttons show.
+ * `handle` is the grip the admin's list adds for changing the order.
  */
-export default function Tip({ note, canChange }: { note: GameNoteType; canChange: boolean }) {
+export default function Tip({ note, canChange, handle }: { note: GameNoteType; canChange: boolean; handle?: ReactNode }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [updateNote, { isLoading }] = useUpdateGameNoteMutation();
   const [deleteNote] = useDeleteGameNoteMutation();
@@ -39,12 +40,13 @@ export default function Tip({ note, canChange }: { note: GameNoteType; canChange
     );
   }
   return (
-    <div className={`tip ${canChange ? "tip--row" : ""}`}>
+    <div className={`tip ${canChange || handle ? "tip--row" : ""}`}>
       <div style={{ minWidth: 0 }}><TipText>{note.content}</TipText></div>
-      {canChange && (
+      {(canChange || handle) && (
         <div className="row" style={{ gap: 2 }}>
-          <button type="button" className="icon-btn icon-btn--bare icon-btn--sm" aria-label={t("editTip")} title={t("editTip")} onClick={() => setDraft(note.content)}><Pencil aria-hidden /></button>
-          <ConfirmButton className="icon-btn icon-btn--bare icon-btn--danger icon-btn--sm" confirmLabel="?" onConfirm={remove}><Trash aria-label={t("deleteTip")} /></ConfirmButton>
+          {handle}
+          {canChange && <button type="button" className="icon-btn icon-btn--bare icon-btn--sm" aria-label={t("editTip")} title={t("editTip")} onClick={() => setDraft(note.content)}><Pencil aria-hidden /></button>}
+          {canChange && <ConfirmButton className="icon-btn icon-btn--bare icon-btn--danger icon-btn--sm" confirmLabel="?" onConfirm={remove}><Trash aria-label={t("deleteTip")} /></ConfirmButton>}
         </div>
       )}
     </div>
