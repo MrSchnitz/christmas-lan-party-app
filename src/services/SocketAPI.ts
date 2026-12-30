@@ -374,8 +374,9 @@ class SocketApi {
   public setVote = (poolId: string, poolOptionId: number, person: { senderId: string; name: string }, vote: boolean) =>
     this.SOCKET_POOL.emit(SocketEndpoints.poolVoteAdmin, { poolId, poolOptionId, senderId: person.senderId, name: person.name, vote });
 
-  public addPoolOption = (poolId: string, optionValue: string) =>
-    this.SOCKET_POOL.emit(SocketEndpoints.poolAddOption, { poolId, optionValue });
+  /** `vote` also gives the new option this person's vote, which is what adding one on the player page does. */
+  public addPoolOption = (poolId: string, optionValue: string, vote = false) =>
+    this.SOCKET_POOL.emit(SocketEndpoints.poolAddOption, { poolId, optionValue, ...(vote ? { senderId: getUUID(), sender: getNick() } : {}) });
 
   /** An empty value removes the option. */
   public updatePoolOption = (poolId: string, poolOptionId: number, value: string) =>

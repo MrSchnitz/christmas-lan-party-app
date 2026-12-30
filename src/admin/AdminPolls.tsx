@@ -18,7 +18,7 @@ function NewPoll() {
   const [options, setOptions] = useState(["", "", ""]);
   const publish = () => {
     const values = options.map((o) => o.trim()).filter(Boolean);
-    if (!name.trim() || values.length < 2) return showToast(t("pollNeedsMore"), "error");
+    if (!name.trim()) return showToast(t("pollNeedsName"), "error");
     SocketAPI.createPool({ name: name.trim(), description: description.trim(), options: values.map((value) => ({ value })) }, (ok) => {
       if (!ok) return;
       setName("");
@@ -36,12 +36,13 @@ function NewPoll() {
         {options.map((value, i) => (
           <div className="row" key={i} style={{ gap: 6 }}>
             <input className="input" style={{ height: 34 }} placeholder={t("optionN", { n: i + 1 })} aria-label={t("optionN", { n: i + 1 })} value={value} onChange={(e) => setOptions(options.map((o, j) => (j === i ? e.target.value : o)))} />
-            <button type="button" className="icon-btn" style={{ width: 34, height: 34 }} aria-label={t("removeOption")} disabled={options.length <= 2} onClick={() => setOptions(options.filter((_, j) => j !== i))}><XLg aria-hidden /></button>
+            <button type="button" className="icon-btn" style={{ width: 34, height: 34 }} aria-label={t("removeOption")} onClick={() => setOptions(options.filter((_, j) => j !== i))}><XLg aria-hidden /></button>
           </div>
         ))}
       </div>
       <div className="row wrap">
         <button type="button" className="btn btn--dashed btn--sm" style={{ height: 34 }} onClick={() => setOptions([...options, ""])}>{t("anotherOption")}</button>
+        <span className="muted" style={{ fontSize: 12 }}>{t("pollOptionsOptional")}</span>
         <button type="button" className="btn btn--primary push" onClick={publish}>{t("publishPoll")}</button>
       </div>
     </div>
@@ -80,7 +81,6 @@ function PollCard({ poll, colorOf }: { poll: PoolType; colorOf: (senderId: strin
   const editOption = (index: number, value: string) => draft && setDraft({ ...draft, options: draft.options.map((o, i) => (i === index ? { ...o, value } : o)) });
   const removeOption = (index: number) => {
     if (!draft) return;
-    if (draft.options.length <= 2) return showToast(t("pollMinOptions"), "error");
     setDraft({ ...draft, options: draft.options.filter((_, i) => i !== index) });
   };
 
@@ -127,6 +127,7 @@ function PollCard({ poll, colorOf }: { poll: PoolType; colorOf: (senderId: strin
       ) : (
         <>
           <div className="stack" style={{ gap: 5 }}>
+            {poll.options.length === 0 && <div className="muted" style={{ fontSize: 12 }}>{t("pollNoOptions")}</div>}
             {poll.options.map((o) => (
               <div key={o.id} className="option" style={{ display: "block", padding: 0 }}>
                 <span className="option__bar" style={{ width: `${Math.round((o.senders.length / total) * 100)}%` }} />

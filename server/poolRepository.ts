@@ -107,14 +107,19 @@ export function votePool(vote: PoolVoteDTO): Pool | undefined {
   return getPoolById(vote.poolId);
 }
 
-export function addPoolOption(data: { poolId: string | number; optionValue: string }): Pool | undefined {
+/**
+ * Adds an option. When the request says who is adding it (a player on the page, not the admin's
+ * editor), that person's vote goes to the new option straight away.
+ */
+export function addPoolOption(data: { poolId: string | number; optionValue: string; senderId?: string; sender?: string }): Pool | undefined {
   const pool = getPoolById(data.poolId);
-  if (!pool) return undefined;
+  const value = String(data.optionValue ?? "").trim();
+  if (!pool || !value) return undefined;
 
-  db.prepare(`INSERT INTO pool_option (value, poolId) VALUES (?, ?)`).run(
-    data.optionValue,
-    pool.id,
-  );
+  const optionId = Number(db.prepare(`INSERT INTO pool_option (value, poolId) VALUES (?, ?)`).run(value, pool.id).lastInsertRowid);
+  if (data.senderId && data.sender) {
+    db.prepare(`INSERT INTO pool_sender (name, senderId, poolOptionId) VALUES (?, ?, ?)`).run(String(data.sender), String(data.senderId), optionId);
+  }
   return getPoolById(pool.id);
 }
 

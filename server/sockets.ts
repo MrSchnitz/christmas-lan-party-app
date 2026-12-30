@@ -383,7 +383,7 @@ export function registerSockets(io: Server) {
       }
     });
 
-    socket.on(EVENTS.poolAddOption, (data: { poolId: string; optionValue: string }) => {
+    socket.on(EVENTS.poolAddOption, (data: { poolId: string; optionValue: string; senderId?: string; sender?: string }) => {
       try {
         const updated = addPoolOption(data);
         if (updated) pool.emit(EVENTS.poolAddOption, updated);

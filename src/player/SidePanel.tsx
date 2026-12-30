@@ -178,7 +178,7 @@ function PollCard({ poll, admin, identity, onJoin }: { poll: PoolType; admin: bo
   const guard = (then: () => void) => (identity.joined ? then() : onJoin());
   const add = () => {
     if (!option.trim()) return;
-    SocketAPI.addPoolOption(poll.id, option.trim());
+    SocketAPI.addPoolOption(poll.id, option.trim(), true);
     setOption("");
   };
   return (
@@ -191,6 +191,7 @@ function PollCard({ poll, admin, identity, onJoin }: { poll: PoolType; admin: bo
         {admin && <ConfirmButton className="icon-btn icon-btn--bare icon-btn--danger" confirmLabel={t("deleteQ")} onConfirm={() => SocketAPI.deletePool(poll.id)}><Trash aria-label={t("deletePoll")} /></ConfirmButton>}
       </div>
       <div className="stack" style={{ gap: 6 }}>
+        {poll.options.length === 0 && <div className="muted" style={{ fontSize: 12 }}>{t("pollNoOptions")}</div>}
         {poll.options.map((o) => {
           const mine = o.senders.some((s) => s.senderId === me);
           return (

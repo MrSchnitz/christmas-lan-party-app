@@ -64,7 +64,7 @@ export function PollModal({ onClose }: { onClose: () => void }) {
   const [options, setOptions] = useState(["", "", ""]);
   const publish = () => {
     const values = options.map((o) => o.trim()).filter(Boolean);
-    if (!name.trim() || values.length < 2) return showToast(t("pollNeedsMore"), "error");
+    if (!name.trim()) return showToast(t("pollNeedsName"), "error");
     SocketAPI.createPool({ name: name.trim(), description: description.trim(), options: values.map((value) => ({ value })) }, (ok) => {
       if (ok) {
         showToast(t("pollPublished"));
@@ -80,10 +80,11 @@ export function PollModal({ onClose }: { onClose: () => void }) {
         {options.map((value, i) => (
           <div className="row" key={i} style={{ gap: 6 }}>
             <input className="input" placeholder={t("optionN", { n: i + 1 })} value={value} onChange={(e) => setOptions(options.map((o, j) => (j === i ? e.target.value : o)))} />
-            <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} aria-label={t("removeOption")} disabled={options.length <= 2} onClick={() => setOptions(options.filter((_, j) => j !== i))}>×</button>
+            <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} aria-label={t("removeOption")} onClick={() => setOptions(options.filter((_, j) => j !== i))}>×</button>
           </div>
         ))}
         <button type="button" className="btn btn--dashed btn--sm" style={{ height: 34 }} onClick={() => setOptions([...options, ""])}>{t("anotherOption")}</button>
+        <span className="muted" style={{ fontSize: 12 }}>{t("pollOptionsOptional")}</span>
       </div>
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button type="button" className="btn" onClick={onClose}>{t("cancel")}</button>
