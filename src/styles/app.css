@@ -462,6 +462,14 @@ input::placeholder, textarea::placeholder { color: inherit; opacity: 0.5; }
   aspect-ratio: 1; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px;
   font-size: 11px; font-weight: 800; border: 1px solid transparent; background: transparent; overflow: hidden; transition: filter 0.15s, transform 0.15s;
 }
+/* The nick on a taken seat: sized from the tile's own width, wrapped anywhere, at most three lines. */
+.seat { container-type: inline-size; }
+.seat__name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; max-width: 100%; padding: 0 2px;
+  font-size: 10px; font-size: clamp(7px, 23cqi, 12px); line-height: 1.1; text-align: center; overflow-wrap: anywhere;
+}
+/* On the smallest tiles (a wide room in the narrow side panel) three lines do not fit: two, and the rest is cut with an ellipsis. */
+@container (max-width: 27px) { .seat__name { -webkit-line-clamp: 2; padding: 0 1px; } }
 button.seat:hover { filter: brightness(1.25); transform: scale(1.05); }
 .seat--free { border: 1px dashed var(--line-strong); color: var(--muted); }
 .seat--gap.seat--edit { border: 1px dotted var(--line); }

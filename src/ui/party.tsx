@@ -73,7 +73,8 @@ export function SeatGrid(props: {
           const { onClick, title, picked, mine } = cell({ key, index, isSeat, code: codes[key], occupant });
           const className = `seat ${!isSeat ? "seat--gap" : occupant ? "seat--taken" : "seat--free"} ${picked ? "seat--picked" : ""} ${mine ? "seat--mine" : ""}`;
           const style = occupant ? { background: occupant.color, color: inkOn(occupant.color) } : undefined;
-          const label = !isSeat ? "" : occupant ? occupant.name.slice(0, 2) : codes[key];
+          // A taken seat carries the whole nick; it wraps and shrinks with the tile (see .seat__name).
+          const label = !isSeat ? "" : occupant ? <span className="seat__name">{occupant.name}</span> : codes[key];
           return onClick ? (
             <button type="button" key={key} className={className} style={style} title={title} aria-label={title} onClick={onClick}>{label}</button>
           ) : (
